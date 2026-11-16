@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Materiales;
 
+use App\Models\Curso;
 use App\Models\Seccion;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -11,8 +12,15 @@ class MoverMaterialRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // TODO: HU-18 tarea 5: solo el docente asignado al curso puede mover materiales.
-        return true;
+        // El material está en MongoDB y el curso en PostgreSQL: se busca su curso a mano.
+        // * La sección de destino se revisa en after(): debe ser de este mismo curso.
+        $curso = Curso::find($this->route('material')->curso_id);
+
+        if ($curso === null) {
+            return false;
+        }
+
+        return $this->user()->can('gestionarContenido', $curso);
     }
 
     /**

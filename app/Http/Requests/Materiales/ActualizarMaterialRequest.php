@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Materiales;
 
 use App\Enums\TipoMaterial;
+use App\Models\Curso;
 use App\Services\LimpiadorHtml;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -13,8 +14,14 @@ class ActualizarMaterialRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // TODO: HU-18 tarea 5: solo el docente asignado al curso puede editar materiales.
-        return true;
+        // El material está en MongoDB y el curso en PostgreSQL: se busca su curso a mano.
+        $curso = Curso::find($this->route('material')->curso_id);
+
+        if ($curso === null) {
+            return false;
+        }
+
+        return $this->user()->can('gestionarContenido', $curso);
     }
 
     /**
