@@ -60,6 +60,15 @@ class CursoPolicy
         return $this->esSuDocente($actor, $curso);
     }
 
+    /**
+     * Quién puede crear, editar, reordenar y borrar el contenido de un curso
+     * (secciones y materiales). Solo su docente: el administrador no.
+     */
+    public function gestionarContenido(Usuario $actor, Curso $curso): bool
+    {
+        return $this->esSuDocente($actor, $curso);
+    }
+
     public function viewAny(Usuario $actor): bool
     {
         return $actor->rol === Rol::Administrador;

@@ -11,8 +11,7 @@ class ReordenarSeccionesRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // TODO: HU-17 tarea 5: solo el docente asignado al curso puede reordenar secciones.
-        return true;
+        return $this->user()->can('gestionarContenido', $this->route('curso'));
     }
 
     /**

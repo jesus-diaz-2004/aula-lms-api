@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Secciones;
 
+use App\Models\Curso;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -9,8 +10,14 @@ class ActualizarSeccionRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // TODO: HU-17 tarea 5: solo el docente asignado al curso puede editar secciones.
-        return true;
+        // La sección está en MongoDB y el curso en PostgreSQL: se busca su curso a mano.
+        $curso = Curso::find($this->route('seccion')->curso_id);
+
+        if ($curso === null) {
+            return false;
+        }
+
+        return $this->user()->can('gestionarContenido', $curso);
     }
 
     /**
