@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\ImportacionAlumnosGrupoController;
 use App\Http\Controllers\Api\ImportacionUsuariosController;
 use App\Http\Controllers\Api\MateriaController;
 use App\Http\Controllers\Api\MisCursosController;
+use App\Http\Controllers\Api\SeccionController;
 use App\Http\Controllers\Api\SemestreController;
 use App\Http\Controllers\Api\UsuarioController;
 use Illuminate\Support\Facades\Route;
@@ -52,4 +53,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/cursos/{curso}/alumnos', [CursoAlumnoController::class, 'index']);
     Route::patch('/cursos/{curso}/docente', [CursoController::class, 'cambiarDocente']);
     Route::get('/mis-cursos', [MisCursosController::class, 'index']);
+
+    // * Contenido del curso: las secciones se guardan en MongoDB.
+    Route::post('/cursos/{curso}/secciones', [SeccionController::class, 'store']);
 });
