@@ -114,6 +114,20 @@ return [
             // 'trust_server_certificate' => env('DB_TRUST_SERVER_CERTIFICATE', 'false'),
         ],
 
+        // * Solo la usan los modelos que lo piden; PostgreSQL sigue siendo la principal.
+        'mongodb' => [
+            'driver' => 'mongodb',
+            'host' => env('MONGO_HOST', 'localhost'),
+            'port' => env('MONGO_PORT', 27017),
+            'database' => env('MONGO_DATABASE', 'laravel'),
+            'username' => env('MONGO_USERNAME'),
+            'password' => env('MONGO_PASSWORD'),
+            'options' => [
+                // El usuario de la app se crea dentro de su propia base (docker/mongo/init-mongo.js).
+                'authSource' => env('MONGO_DATABASE', 'laravel'),
+            ],
+        ],
+
     ],
 
     /*
