@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Secciones\ActualizarSeccionRequest;
+use App\Http\Requests\Secciones\EliminarSeccionRequest;
 use App\Http\Requests\Secciones\RegistrarSeccionRequest;
 use App\Http\Requests\Secciones\ReordenarSeccionesRequest;
 use App\Http\Resources\SeccionResource;
@@ -11,6 +12,7 @@ use App\Models\Curso;
 use App\Models\Seccion;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 
 #[Group('Contenido', weight: 6)]
 class SeccionController extends Controller
@@ -87,6 +89,39 @@ class SeccionController extends Controller
         return response()->json([
             'message' => 'Orden actualizado.',
             'secciones' => SeccionResource::collection($secciones),
+        ]);
+    }
+
+    /**
+     * Eliminar una sección
+     *
+     * Si la sección tiene materiales, responde 409 con cuántos son y no borra
+     * nada. Para borrarla junto con sus materiales, se repite la petición con
+     * confirmar=1 en la URL.
+     */
+    public function destroy(EliminarSeccionRequest $request, Seccion $seccion): JsonResponse
+    {
+        // ! Los materiales llegan en HU-18: deben guardar seccion_id como texto (el id de la sección).
+        $materiales = DB::connection('mongodb')
+            ->table('materiales')
+            ->where('seccion_id', (string) $seccion->id);
+
+        $totalMateriales = $materiales->count();
+
+        if ($totalMateriales > 0 && ! $request->boolean('confirmar')) {
+            return response()->json([
+                'message' => 'La sección tiene materiales. Confirma para eliminarla junto con ellos.',
+                'materiales' => $totalMateriales,
+            ], 409);
+        }
+
+        // TODO: HU-19 tarea 5: borrar también del almacenamiento los archivos de estos materiales.
+        // * Primero los materiales: si algo falla, la sección sigue ahí y se puede intentar de nuevo.
+        $materiales->delete();
+        $seccion->delete();
+
+        return response()->json([
+            'message' => 'Sección eliminada.',
         ]);
     }
 }

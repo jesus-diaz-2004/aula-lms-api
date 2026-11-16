@@ -58,4 +58,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/cursos/{curso}/secciones', [SeccionController::class, 'store']);
     Route::patch('/cursos/{curso}/secciones/orden', [SeccionController::class, 'reordenar']);
     Route::put('/secciones/{seccion}', [SeccionController::class, 'update']);
+    Route::delete('/secciones/{seccion}', [SeccionController::class, 'destroy']);
 });
