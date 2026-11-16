@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Enums\EstadoMaterial;
 use App\Enums\TipoMaterial;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Materiales\ActualizarMaterialRequest;
+use App\Http\Requests\Materiales\EliminarMaterialRequest;
+use App\Http\Requests\Materiales\MoverMaterialRequest;
 use App\Http\Requests\Materiales\RegistrarMaterialRequest;
 use App\Http\Resources\MaterialResource;
 use App\Models\Material;
@@ -58,5 +61,105 @@ class MaterialController extends Controller
             'message' => 'Material registrado.',
             'material' => new MaterialResource($material),
         ], 201);
+    }
+
+    /**
+     * Editar un material
+     *
+     * Cambia el título y, según el tipo, el texto o la URL. El tipo no se
+     * puede cambiar. El HTML del texto se limpia antes de guardarlo.
+     */
+    public function update(ActualizarMaterialRequest $request, Material $material): JsonResponse
+    {
+        $material->titulo = $request->titulo;
+
+        if ($material->tipo === TipoMaterial::Texto) {
+            $material->contenido = $request->contenido;
+        } else {
+            $material->url = $request->url;
+        }
+
+        $material->save();
+
+        return response()->json([
+            'message' => 'Material actualizado.',
+            'material' => new MaterialResource($material),
+        ]);
+    }
+
+    /**
+     * Mover un material
+     *
+     * Lo pasa a otra sección del mismo curso, o lo cambia de lugar dentro de
+     * la suya, en la posición de `orden` (1 es el primero). Si no se manda
+     * `orden`, o es mayor que la cantidad de materiales, queda al final.
+     * Devuelve los materiales de la sección de destino ya ordenados.
+     */
+    public function mover(MoverMaterialRequest $request, Material $material): JsonResponse
+    {
+        $seccionDestino = (string) $request->seccion_id;
+
+        // Los materiales del destino, sin el que se mueve (puede estar ahí si se reordena).
+        $otros = [];
+
+        foreach (Material::where('seccion_id', $seccionDestino)->orderBy('orden')->get() as $otro) {
+            if ((string) $otro->id !== (string) $material->id) {
+                $otros[] = $otro;
+            }
+        }
+
+        $posicion = count($otros) + 1;
+
+        if ($request->has('orden') && $request->orden < $posicion) {
+            $posicion = (int) $request->orden;
+        }
+
+        // Se arma la lista nueva metiendo el material en su lugar.
+        $lista = [];
+        $lugar = 1;
+
+        foreach ($otros as $otro) {
+            if ($lugar === $posicion) {
+                $lista[] = $material;
+            }
+
+            $lista[] = $otro;
+            $lugar++;
+        }
+
+        if ($posicion === count($otros) + 1) {
+            $lista[] = $material;
+        }
+
+        // * Se numera de nuevo toda la sección para que el orden quede 1, 2, 3... sin repetidos.
+        $orden = 1;
+
+        foreach ($lista as $item) {
+            $item->seccion_id = $seccionDestino;
+            $item->orden = $orden;
+            // save() solo escribe si algo cambió.
+            $item->save();
+            $orden++;
+        }
+
+        return response()->json([
+            'message' => 'Material movido.',
+            'materiales' => MaterialResource::collection($lista),
+        ]);
+    }
+
+    /**
+     * Eliminar un material
+     *
+     * Lo borra de su sección. Los demás materiales conservan su orden.
+     */
+    public function destroy(EliminarMaterialRequest $request, Material $material): JsonResponse
+    {
+        // TODO: HU-19 tarea 5: si es un archivo, borrarlo también del almacenamiento.
+        $material->delete();
+
+        return response()->json([
+            'message' => 'Material eliminado.',
+        ]);
     }
 }
