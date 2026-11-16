@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\EstadoMaterial;
+use App\Enums\TipoMaterial;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use MongoDB\Laravel\Eloquent\Model;
+
+/**
+ * Un material (texto o enlace) dentro de una sección de un curso.
+ */
+#[Fillable(['curso_id', 'seccion_id', 'tipo', 'titulo', 'contenido', 'url', 'estado', 'orden'])]
+class Material extends Model
+{
+    // ! Vive en MongoDB. seccion_id se guarda como texto: así lo busca el DELETE de secciones.
+    protected $connection = 'mongodb';
+
+    protected $table = 'materiales';
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        // Mongo guarda lo que le mandes; así los tipos siempre son los mismos.
+        return [
+            'curso_id' => 'integer',
+            'seccion_id' => 'string',
+            'orden' => 'integer',
+            'tipo' => TipoMaterial::class,
+            'estado' => EstadoMaterial::class,
+        ];
+    }
+}

@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\GrupoController;
 use App\Http\Controllers\Api\ImportacionAlumnosGrupoController;
 use App\Http\Controllers\Api\ImportacionUsuariosController;
 use App\Http\Controllers\Api\MateriaController;
+use App\Http\Controllers\Api\MaterialController;
 use App\Http\Controllers\Api\MisCursosController;
 use App\Http\Controllers\Api\SeccionController;
 use App\Http\Controllers\Api\SemestreController;
@@ -59,4 +60,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('/cursos/{curso}/secciones/orden', [SeccionController::class, 'reordenar']);
     Route::put('/secciones/{seccion}', [SeccionController::class, 'update']);
     Route::delete('/secciones/{seccion}', [SeccionController::class, 'destroy']);
+    Route::post('/secciones/{seccion}/materiales', [MaterialController::class, 'store']);
 });
