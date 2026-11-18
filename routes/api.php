@@ -61,6 +61,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/secciones/{seccion}', [SeccionController::class, 'update']);
     Route::delete('/secciones/{seccion}', [SeccionController::class, 'destroy']);
     Route::post('/secciones/{seccion}/materiales', [MaterialController::class, 'store']);
+    Route::post('/secciones/{seccion}/materiales/archivo', [MaterialController::class, 'storeArchivo']);
     Route::put('/materiales/{material}', [MaterialController::class, 'update']);
     Route::patch('/materiales/{material}/mover', [MaterialController::class, 'mover']);
     Route::delete('/materiales/{material}', [MaterialController::class, 'destroy']);

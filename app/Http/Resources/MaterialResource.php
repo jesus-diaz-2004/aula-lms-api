@@ -21,7 +21,7 @@ class MaterialResource extends JsonResource
             // (int) para que la documentación diga número: no puede leer los tipos de MongoDB.
             'curso_id' => (int) $this->curso_id,
             'seccion_id' => $this->seccion_id,
-            // texto o enlace.
+            // texto, enlace o archivo.
             'tipo' => $this->tipo,
             'titulo' => $this->titulo,
             // Solo en los de tipo texto; en los demás es null.

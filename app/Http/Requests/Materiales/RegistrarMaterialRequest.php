@@ -30,8 +30,8 @@ class RegistrarMaterialRequest extends FormRequest
     public function rules(): array
     {
         return [
-            // texto o enlace.
-            'tipo' => ['required', Rule::enum(TipoMaterial::class)],
+            // texto o enlace. Los archivos tienen su propio endpoint.
+            'tipo' => ['required', Rule::enum(TipoMaterial::class)->only([TipoMaterial::Texto, TipoMaterial::Enlace])],
             // Nombre del material, por ejemplo "Lectura 1".
             'titulo' => ['required', 'string', 'max:150'],
             // HTML del texto. Solo se pide en los de tipo texto.

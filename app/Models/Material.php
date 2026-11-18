@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use MongoDB\Laravel\Eloquent\Model;
 
 /**
- * Un material (texto o enlace) dentro de una sección de un curso.
+ * Un material (texto, enlace o archivo) dentro de una sección de un curso.
  */
 #[Fillable(['curso_id', 'seccion_id', 'tipo', 'titulo', 'contenido', 'url', 'estado', 'orden'])]
 class Material extends Model

@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Materiales\ActualizarMaterialRequest;
 use App\Http\Requests\Materiales\EliminarMaterialRequest;
 use App\Http\Requests\Materiales\MoverMaterialRequest;
+use App\Http\Requests\Materiales\RegistrarArchivoRequest;
 use App\Http\Requests\Materiales\RegistrarMaterialRequest;
 use App\Http\Resources\MaterialResource;
 use App\Models\Material;
@@ -28,13 +29,6 @@ class MaterialController extends Controller
      */
     public function store(RegistrarMaterialRequest $request, Seccion $seccion): JsonResponse
     {
-        // * Se toma el orden más alto y no el total, porque al borrar o mover quedan huecos.
-        $ordenMayor = Material::where('seccion_id', (string) $seccion->id)->max('orden');
-
-        if ($ordenMayor === null) {
-            $ordenMayor = 0;
-        }
-
         // * Un texto guarda solo su HTML (ya limpio) y un enlace solo su URL.
         $contenido = null;
         $url = null;
@@ -54,11 +48,36 @@ class MaterialController extends Controller
             'contenido' => $contenido,
             'url' => $url,
             'estado' => EstadoMaterial::Borrador,
-            'orden' => $ordenMayor + 1,
+            'orden' => $this->siguienteOrden($seccion),
         ]);
 
         return response()->json([
             'message' => 'Material registrado.',
+            'material' => new MaterialResource($material),
+        ], 201);
+    }
+
+    /**
+     * Subir un archivo
+     *
+     * Agrega un archivo a la sección (presentación, documento, etc.). Se crea
+     * como borrador y queda al final de los materiales de la sección. Se
+     * envía como `multipart/form-data`.
+     */
+    public function storeArchivo(RegistrarArchivoRequest $request, Seccion $seccion): JsonResponse
+    {
+        // TODO: HU-19 tarea 4: guardar el archivo con un nombre aleatorio y su información.
+        $material = Material::create([
+            'curso_id' => $seccion->curso_id,
+            'seccion_id' => (string) $seccion->id,
+            'tipo' => TipoMaterial::Archivo,
+            'titulo' => $request->titulo,
+            'estado' => EstadoMaterial::Borrador,
+            'orden' => $this->siguienteOrden($seccion),
+        ]);
+
+        return response()->json([
+            'message' => 'Archivo registrado.',
             'material' => new MaterialResource($material),
         ], 201);
     }
@@ -73,9 +92,10 @@ class MaterialController extends Controller
     {
         $material->titulo = $request->titulo;
 
+        // * Un archivo solo cambia su título aquí; su contenido se reemplaza en otro endpoint.
         if ($material->tipo === TipoMaterial::Texto) {
             $material->contenido = $request->contenido;
-        } else {
+        } elseif ($material->tipo === TipoMaterial::Enlace) {
             $material->url = $request->url;
         }
 
@@ -161,5 +181,20 @@ class MaterialController extends Controller
         return response()->json([
             'message' => 'Material eliminado.',
         ]);
+    }
+
+    /**
+     * Lugar que le toca a un material nuevo: al final de su sección.
+     */
+    private function siguienteOrden(Seccion $seccion): int
+    {
+        // * Se toma el orden más alto y no el total, porque al borrar o mover quedan huecos.
+        $ordenMayor = Material::where('seccion_id', (string) $seccion->id)->max('orden');
+
+        if ($ordenMayor === null) {
+            return 1;
+        }
+
+        return $ordenMayor + 1;
     }
 }
