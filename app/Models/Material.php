@@ -10,9 +10,17 @@ use MongoDB\Laravel\Eloquent\Model;
 /**
  * Un material (texto, enlace o archivo) dentro de una sección de un curso.
  */
-#[Fillable(['curso_id', 'seccion_id', 'tipo', 'titulo', 'contenido', 'url', 'estado', 'orden'])]
+#[Fillable([
+    'curso_id', 'seccion_id', 'tipo', 'titulo', 'contenido', 'url', 'estado', 'orden',
+    'nombre_original', 'tamano', 'mime', 'ruta',
+])]
 class Material extends Model
 {
+    /**
+     * Disco donde se guardan los archivos. Es privado: no se llega a él desde la web.
+     */
+    public const DISCO = 'local';
+
     // ! Vive en MongoDB. seccion_id se guarda como texto: así lo busca el DELETE de secciones.
     protected $connection = 'mongodb';
 
@@ -30,6 +38,7 @@ class Material extends Model
             'curso_id' => 'integer',
             'seccion_id' => 'string',
             'orden' => 'integer',
+            'tamano' => 'integer',
             'tipo' => TipoMaterial::class,
             'estado' => EstadoMaterial::class,
         ];

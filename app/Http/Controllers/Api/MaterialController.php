@@ -15,6 +15,8 @@ use App\Models\Material;
 use App\Models\Seccion;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 #[Group('Contenido', weight: 6)]
 class MaterialController extends Controller
@@ -66,15 +68,32 @@ class MaterialController extends Controller
      */
     public function storeArchivo(RegistrarArchivoRequest $request, Seccion $seccion): JsonResponse
     {
-        // TODO: HU-19 tarea 4: guardar el archivo con un nombre aleatorio y su información.
-        $material = Material::create([
-            'curso_id' => $seccion->curso_id,
-            'seccion_id' => (string) $seccion->id,
-            'tipo' => TipoMaterial::Archivo,
-            'titulo' => $request->titulo,
-            'estado' => EstadoMaterial::Borrador,
-            'orden' => $this->siguienteOrden($seccion),
-        ]);
+        $archivo = $request->file('archivo');
+
+        // * store() le pone un nombre aleatorio: así no se pisan dos archivos con el mismo nombre.
+        $ruta = $archivo->store('materiales/curso_'.$seccion->curso_id, Material::DISCO);
+
+        try {
+            $material = Material::create([
+                'curso_id' => $seccion->curso_id,
+                'seccion_id' => (string) $seccion->id,
+                'tipo' => TipoMaterial::Archivo,
+                'titulo' => $request->titulo,
+                'estado' => EstadoMaterial::Borrador,
+                'orden' => $this->siguienteOrden($seccion),
+                // El nombre original se guarda para mostrarlo y para la descarga.
+                'nombre_original' => $archivo->getClientOriginalName(),
+                'tamano' => $archivo->getSize(),
+                // Se toma del contenido real, no de lo que dice el navegador.
+                'mime' => $archivo->getMimeType(),
+                'ruta' => $ruta,
+            ]);
+        } catch (Throwable $error) {
+            // Si no se pudo registrar, se borra el archivo para que no quede suelto en el disco.
+            Storage::disk(Material::DISCO)->delete($ruta);
+
+            throw $error;
+        }
 
         return response()->json([
             'message' => 'Archivo registrado.',
