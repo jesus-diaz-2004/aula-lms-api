@@ -9,10 +9,10 @@ use App\Http\Requests\Secciones\RegistrarSeccionRequest;
 use App\Http\Requests\Secciones\ReordenarSeccionesRequest;
 use App\Http\Resources\SeccionResource;
 use App\Models\Curso;
+use App\Models\Material;
 use App\Models\Seccion;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\DB;
 
 #[Group('Contenido', weight: 6)]
 class SeccionController extends Controller
@@ -96,17 +96,15 @@ class SeccionController extends Controller
      * Eliminar una sección
      *
      * Si la sección tiene materiales, responde 409 con cuántos son y no borra
-     * nada. Para borrarla junto con sus materiales, se repite la petición con
-     * confirmar=1 en la URL.
+     * nada. Para borrarla junto con sus materiales (y sus archivos), se repite
+     * la petición con confirmar=1 en la URL.
      */
     public function destroy(EliminarSeccionRequest $request, Seccion $seccion): JsonResponse
     {
-        // ! Los materiales llegan en HU-18: deben guardar seccion_id como texto (el id de la sección).
-        $materiales = DB::connection('mongodb')
-            ->table('materiales')
-            ->where('seccion_id', (string) $seccion->id);
+        // ! Los materiales guardan seccion_id como texto (el id de la sección).
+        $materiales = Material::where('seccion_id', (string) $seccion->id)->get();
 
-        $totalMateriales = $materiales->count();
+        $totalMateriales = count($materiales);
 
         if ($totalMateriales > 0 && ! $request->boolean('confirmar')) {
             return response()->json([
@@ -115,9 +113,14 @@ class SeccionController extends Controller
             ], 409);
         }
 
-        // TODO: HU-19 tarea 5: borrar también del almacenamiento los archivos de estos materiales.
         // * Primero los materiales: si algo falla, la sección sigue ahí y se puede intentar de nuevo.
-        $materiales->delete();
+        Material::where('seccion_id', (string) $seccion->id)->delete();
+
+        // Después sus archivos: si alguno no se borra, solo queda un archivo suelto que nadie ve.
+        foreach ($materiales as $material) {
+            Material::borrarDelDisco($material->ruta);
+        }
+
         $seccion->delete();
 
         return response()->json([

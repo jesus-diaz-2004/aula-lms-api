@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Materiales\ActualizarMaterialRequest;
 use App\Http\Requests\Materiales\EliminarMaterialRequest;
 use App\Http\Requests\Materiales\MoverMaterialRequest;
+use App\Http\Requests\Materiales\ReemplazarArchivoRequest;
 use App\Http\Requests\Materiales\RegistrarArchivoRequest;
 use App\Http\Requests\Materiales\RegistrarMaterialRequest;
 use App\Http\Resources\MaterialResource;
@@ -15,7 +16,6 @@ use App\Models\Material;
 use App\Models\Seccion;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 #[Group('Contenido', weight: 6)]
@@ -90,7 +90,7 @@ class MaterialController extends Controller
             ]);
         } catch (Throwable $error) {
             // Si no se pudo registrar, se borra el archivo para que no quede suelto en el disco.
-            Storage::disk(Material::DISCO)->delete($ruta);
+            Material::borrarDelDisco($ruta);
 
             throw $error;
         }
@@ -99,6 +99,42 @@ class MaterialController extends Controller
             'message' => 'Archivo registrado.',
             'material' => new MaterialResource($material),
         ], 201);
+    }
+
+    /**
+     * Reemplazar un archivo
+     *
+     * Cambia el archivo de un material de tipo archivo por uno nuevo. El
+     * anterior se borra del almacenamiento. El título, el estado y el lugar
+     * en la sección no cambian. Se envía como `multipart/form-data`.
+     */
+    public function reemplazarArchivo(ReemplazarArchivoRequest $request, Material $material): JsonResponse
+    {
+        $archivo = $request->file('archivo');
+        $rutaAnterior = $material->ruta;
+
+        // * Primero se guarda el nuevo: si algo falla, el material sigue con su archivo de antes.
+        $ruta = $archivo->store('materiales/curso_'.$material->curso_id, Material::DISCO);
+
+        try {
+            $material->nombre_original = $archivo->getClientOriginalName();
+            $material->tamano = $archivo->getSize();
+            $material->mime = $archivo->getMimeType();
+            $material->ruta = $ruta;
+            $material->save();
+        } catch (Throwable $error) {
+            Material::borrarDelDisco($ruta);
+
+            throw $error;
+        }
+
+        // Ya nadie usa el archivo anterior.
+        Material::borrarDelDisco($rutaAnterior);
+
+        return response()->json([
+            'message' => 'Archivo reemplazado.',
+            'material' => new MaterialResource($material),
+        ]);
     }
 
     /**
@@ -190,12 +226,14 @@ class MaterialController extends Controller
     /**
      * Eliminar un material
      *
-     * Lo borra de su sección. Los demás materiales conservan su orden.
+     * Lo borra de su sección. Los demás materiales conservan su orden. Si es
+     * un archivo, también se borra del almacenamiento.
      */
     public function destroy(EliminarMaterialRequest $request, Material $material): JsonResponse
     {
-        // TODO: HU-19 tarea 5: si es un archivo, borrarlo también del almacenamiento.
+        // * Primero el registro: si borrar el archivo falla, solo queda un archivo suelto que nadie ve.
         $material->delete();
+        Material::borrarDelDisco($material->ruta);
 
         return response()->json([
             'message' => 'Material eliminado.',

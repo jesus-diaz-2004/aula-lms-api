@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\EstadoMaterial;
 use App\Enums\TipoMaterial;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Support\Facades\Storage;
 use MongoDB\Laravel\Eloquent\Model;
 
 /**
@@ -25,6 +26,18 @@ class Material extends Model
     protected $connection = 'mongodb';
 
     protected $table = 'materiales';
+
+    /**
+     * Borra un archivo del disco. Si la ruta es null (texto o enlace), no hace nada.
+     */
+    public static function borrarDelDisco(?string $ruta): void
+    {
+        if ($ruta === null) {
+            return;
+        }
+
+        Storage::disk(self::DISCO)->delete($ruta);
+    }
 
     /**
      * Get the attributes that should be cast.
