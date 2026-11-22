@@ -3,7 +3,7 @@
 namespace App\Enums;
 
 /**
- * Si los alumnos ya pueden ver un material. Publicar y ocultar es HU-20.
+ * Si los alumnos ya pueden ver un material. Se cambia con PATCH /api/materiales/{id}/estado.
  */
 enum EstadoMaterial: string
 {

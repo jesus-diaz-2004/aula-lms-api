@@ -66,5 +66,6 @@ Route::middleware('auth:sanctum')->group(function () {
     // * Es POST y no PUT porque PHP solo lee archivos enviados por POST.
     Route::post('/materiales/{material}/archivo', [MaterialController::class, 'reemplazarArchivo']);
     Route::patch('/materiales/{material}/mover', [MaterialController::class, 'mover']);
+    Route::patch('/materiales/{material}/estado', [MaterialController::class, 'cambiarEstado']);
     Route::delete('/materiales/{material}', [MaterialController::class, 'destroy']);
 });

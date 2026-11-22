@@ -6,6 +6,7 @@ use App\Enums\EstadoMaterial;
 use App\Enums\TipoMaterial;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Materiales\ActualizarMaterialRequest;
+use App\Http\Requests\Materiales\CambiarEstadoMaterialRequest;
 use App\Http\Requests\Materiales\EliminarMaterialRequest;
 use App\Http\Requests\Materiales\MoverMaterialRequest;
 use App\Http\Requests\Materiales\ReemplazarArchivoRequest;
@@ -220,6 +221,31 @@ class MaterialController extends Controller
         return response()->json([
             'message' => 'Material movido.',
             'materiales' => MaterialResource::collection($lista),
+        ]);
+    }
+
+    /**
+     * Publicar u ocultar un material
+     *
+     * Con `publicado` los alumnos del grupo lo ven de inmediato; con
+     * `borrador` vuelve a quedar oculto y solo lo ve el docente. Mandar el
+     * estado que ya tiene no cambia nada.
+     */
+    public function cambiarEstado(CambiarEstadoMaterialRequest $request, Material $material): JsonResponse
+    {
+        // * Se manda el estado final (no "cambiar"): así un doble clic no lo vuelve a ocultar.
+        $material->estado = EstadoMaterial::from($request->estado);
+        $material->save();
+
+        $mensaje = 'Material ocultado.';
+
+        if ($material->estado === EstadoMaterial::Publicado) {
+            $mensaje = 'Material publicado.';
+        }
+
+        return response()->json([
+            'message' => $mensaje,
+            'material' => new MaterialResource($material),
         ]);
     }
 
