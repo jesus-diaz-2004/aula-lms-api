@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CursoAlumnoController;
+use App\Http\Controllers\Api\CursoContenidoController;
 use App\Http\Controllers\Api\CursoController;
 use App\Http\Controllers\Api\GrupoAlumnoController;
 use App\Http\Controllers\Api\GrupoController;
@@ -56,6 +57,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/mis-cursos', [MisCursosController::class, 'index']);
 
     // * Contenido del curso: las secciones se guardan en MongoDB.
+    Route::get('/cursos/{curso}/contenido', [CursoContenidoController::class, 'index']);
     Route::post('/cursos/{curso}/secciones', [SeccionController::class, 'store']);
     Route::patch('/cursos/{curso}/secciones/orden', [SeccionController::class, 'reordenar']);
     Route::put('/secciones/{seccion}', [SeccionController::class, 'update']);

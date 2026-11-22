@@ -24,6 +24,8 @@ class SeccionResource extends JsonResource
             'descripcion' => $this->descripcion,
             // Posición en el curso: 1 es la primera.
             'orden' => (int) $this->orden,
+            // Solo sale en el contenido del curso; los demás endpoints de secciones no la traen.
+            'materiales' => MaterialResource::collection($this->whenLoaded('materiales')),
         ];
     }
 }
