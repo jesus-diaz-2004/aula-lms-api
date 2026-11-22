@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\EstadoMaterial;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Secciones\ActualizarSeccionRequest;
+use App\Http\Requests\Secciones\CambiarEstadoSeccionRequest;
 use App\Http\Requests\Secciones\EliminarSeccionRequest;
 use App\Http\Requests\Secciones\RegistrarSeccionRequest;
 use App\Http\Requests\Secciones\ReordenarSeccionesRequest;
+use App\Http\Resources\MaterialResource;
 use App\Http\Resources\SeccionResource;
 use App\Models\Curso;
 use App\Models\Material;
@@ -89,6 +92,35 @@ class SeccionController extends Controller
         return response()->json([
             'message' => 'Orden actualizado.',
             'secciones' => SeccionResource::collection($secciones),
+        ]);
+    }
+
+    /**
+     * Publicar u ocultar toda una sección
+     *
+     * Pone el mismo estado a todos los materiales de la sección: con
+     * `publicado` los alumnos los ven de inmediato y con `borrador` vuelven a
+     * quedar ocultos. Devuelve los materiales de la sección ya ordenados.
+     */
+    public function cambiarEstado(CambiarEstadoSeccionRequest $request, Seccion $seccion): JsonResponse
+    {
+        $estado = EstadoMaterial::from($request->estado);
+
+        // * Todos reciben el mismo valor, así que basta con una sola consulta.
+        // update() no usa los casts del modelo: se manda el texto del estado.
+        Material::where('seccion_id', (string) $seccion->id)->update(['estado' => $estado->value]);
+
+        $materiales = Material::where('seccion_id', (string) $seccion->id)->orderBy('orden')->get();
+
+        $mensaje = 'Se ocultaron los materiales de la sección.';
+
+        if ($estado === EstadoMaterial::Publicado) {
+            $mensaje = 'Se publicaron los materiales de la sección.';
+        }
+
+        return response()->json([
+            'message' => $mensaje,
+            'materiales' => MaterialResource::collection($materiales),
         ]);
     }
 
