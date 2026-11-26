@@ -4,13 +4,16 @@ namespace App\Models;
 
 use App\Enums\EstadoMaterial;
 use App\Enums\TipoMaterial;
+use App\Observers\ContenidoCursoObserver;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Support\Facades\Storage;
 use MongoDB\Laravel\Eloquent\Model;
 
 /**
  * Un material (texto, enlace o archivo) dentro de una sección de un curso.
  */
+#[ObservedBy(ContenidoCursoObserver::class)]
 #[Fillable([
     'curso_id', 'seccion_id', 'tipo', 'titulo', 'contenido', 'url', 'estado', 'orden',
     'nombre_original', 'tamano', 'mime', 'ruta',

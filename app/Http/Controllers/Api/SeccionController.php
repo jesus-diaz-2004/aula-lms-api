@@ -14,6 +14,7 @@ use App\Http\Resources\SeccionResource;
 use App\Models\Curso;
 use App\Models\Material;
 use App\Models\Seccion;
+use App\Services\ContenidoCursoCache;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 
@@ -87,6 +88,9 @@ class SeccionController extends Controller
             $orden++;
         }
 
+        // ! El update() masivo no avisa al observer: la caché se borra a mano.
+        ContenidoCursoCache::olvidar($curso->id);
+
         $secciones = Seccion::where('curso_id', $curso->id)->orderBy('orden')->get();
 
         return response()->json([
@@ -109,6 +113,9 @@ class SeccionController extends Controller
         // * Todos reciben el mismo valor, así que basta con una sola consulta.
         // update() no usa los casts del modelo: se manda el texto del estado.
         Material::where('seccion_id', (string) $seccion->id)->update(['estado' => $estado->value]);
+
+        // ! El update() masivo no avisa al observer: la caché se borra a mano.
+        ContenidoCursoCache::olvidar($seccion->curso_id);
 
         $materiales = Material::where('seccion_id', (string) $seccion->id)->orderBy('orden')->get();
 

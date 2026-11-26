@@ -9,9 +9,11 @@ use App\Http\Resources\SeccionResource;
 use App\Models\Curso;
 use App\Models\Material;
 use App\Models\Seccion;
+use App\Services\ContenidoCursoCache;
 use Dedoc\Scramble\Attributes\Group;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 
 #[Group('Contenido', weight: 6)]
@@ -26,14 +28,31 @@ class CursoContenidoController extends Controller
      * administrador ven también los borradores; el alumno solo ve los
      * materiales publicados y las secciones que tienen alguno.
      */
-    public function index(Request $request, Curso $curso): AnonymousResourceCollection
+    public function index(Request $request, Curso $curso): JsonResponse
     {
+        // ! El permiso se revisa siempre, antes de leer la caché.
         Gate::authorize('view', $curso);
-
-        $secciones = Seccion::where('curso_id', $curso->id)->orderBy('orden')->get();
 
         // * El docente y el administrador ven todo, incluidos los borradores.
         $esAlumno = $request->user()->rol === Rol::Alumno;
+
+        // * Se guarda en Redis; ContenidoCursoCache la borra cuando algo cambia.
+        $contenido = Cache::remember(ContenidoCursoCache::clave($curso->id, $esAlumno), now()->addHour(), function () use ($curso, $esAlumno) {
+            return $this->buscarContenido($curso, $esAlumno);
+        });
+
+        return response()->json($contenido);
+    }
+
+    /**
+     * Busca en MongoDB las secciones del curso con sus materiales y las
+     * devuelve ya convertidas al JSON de la respuesta.
+     *
+     * @return array<string, mixed>
+     */
+    private function buscarContenido(Curso $curso, bool $esAlumno): array
+    {
+        $secciones = Seccion::where('curso_id', $curso->id)->orderBy('orden')->get();
 
         // * Todos los materiales del curso en una sola consulta, en lugar de una por sección.
         $consulta = Material::where('curso_id', $curso->id);
@@ -71,6 +90,8 @@ class CursoContenidoController extends Controller
             $visibles[] = $seccion;
         }
 
-        return SeccionResource::collection(collect($visibles));
+        // ! Se guarda el JSON en arreglos simples y no los modelos: la caché
+        // solo acepta las clases de config/cache.php y así no hay que tocarlo.
+        return SeccionResource::collection(collect($visibles))->response()->getData(true);
     }
 }
