@@ -70,5 +70,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/materiales/{material}/archivo', [MaterialController::class, 'reemplazarArchivo']);
     Route::patch('/materiales/{material}/mover', [MaterialController::class, 'mover']);
     Route::patch('/materiales/{material}/estado', [MaterialController::class, 'cambiarEstado']);
+    Route::get('/materiales/{material}/descargar', [MaterialController::class, 'descargar']);
     Route::delete('/materiales/{material}', [MaterialController::class, 'destroy']);
 });

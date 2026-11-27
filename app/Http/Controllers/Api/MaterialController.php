@@ -12,11 +12,18 @@ use App\Http\Requests\Materiales\MoverMaterialRequest;
 use App\Http\Requests\Materiales\ReemplazarArchivoRequest;
 use App\Http\Requests\Materiales\RegistrarArchivoRequest;
 use App\Http\Requests\Materiales\RegistrarMaterialRequest;
+use App\Enums\Rol;
 use App\Http\Resources\MaterialResource;
+use App\Models\Curso;
 use App\Models\Material;
 use App\Models\Seccion;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\Mime\MimeTypes;
 use Throwable;
 
 #[Group('Contenido', weight: 6)]
@@ -250,6 +257,44 @@ class MaterialController extends Controller
     }
 
     /**
+     * Descargar un archivo
+     *
+     * Entrega el archivo de un material con su nombre original. Lo pueden
+     * descargar el administrador, el docente asignado y los alumnos activos
+     * del grupo del curso. El alumno solo descarga materiales publicados: un
+     * borrador le responde 404, como si no existiera.
+     */
+    public function descargar(Request $request, Material $material): StreamedResponse
+    {
+        $curso = Curso::findOrFail($material->curso_id);
+
+        // ! Los archivos no tienen URL pública: este permiso es lo único que los protege.
+        Gate::authorize('view', $curso);
+
+        // Los 404 de la API salen con el mensaje general de bootstrap/app.php.
+        if ($material->tipo !== TipoMaterial::Archivo) {
+            abort(404);
+        }
+
+        // * Al alumno se le contesta igual que si no existiera, como en el listado del contenido.
+        $esAlumno = $request->user()->rol === Rol::Alumno;
+
+        if ($esAlumno && $material->estado !== EstadoMaterial::Publicado) {
+            abort(404);
+        }
+
+        $disco = Storage::disk(Material::DISCO);
+
+        if (! $disco->exists($material->ruta)) {
+            abort(404);
+        }
+
+        return $disco->download($material->ruta, $material->nombre_original, [
+            'Content-Type' => $this->tipoPorNombre($material->nombre_original),
+        ]);
+    }
+
+    /**
      * Eliminar un material
      *
      * Lo borra de su sección. Los demás materiales conservan su orden. Si es
@@ -264,6 +309,25 @@ class MaterialController extends Controller
         return response()->json([
             'message' => 'Material eliminado.',
         ]);
+    }
+
+    /**
+     * Tipo del archivo según la extensión de su nombre original.
+     *
+     * No se usa el mime guardado: un .docx por dentro es un .zip y se
+     * descargaría como zip.
+     */
+    private function tipoPorNombre(string $nombre): string
+    {
+        $extension = strtolower(pathinfo($nombre, PATHINFO_EXTENSION));
+        $tipos = MimeTypes::getDefault()->getMimeTypes($extension);
+
+        // Si la extensión no se conoce, se manda como archivo genérico.
+        if (count($tipos) === 0) {
+            return 'application/octet-stream';
+        }
+
+        return $tipos[0];
     }
 
     /**
