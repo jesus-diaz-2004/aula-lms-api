@@ -27,6 +27,10 @@ class CursoContenidoController extends Controller
      * asignado y los alumnos activos del grupo del curso. El docente y el
      * administrador ven también los borradores; el alumno solo ve los
      * materiales publicados y las secciones que tienen alguno.
+     *
+     * Le dice a Scramble la forma de la respuesta, que no la ve porque sale de la caché.
+     *
+     * @response array{data: SeccionResource[]}
      */
     public function index(Request $request, Curso $curso): JsonResponse
     {
