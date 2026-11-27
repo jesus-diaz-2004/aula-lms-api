@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Una materia impartida a un grupo. Sus alumnos son los alumnos activos del grupo.
@@ -39,5 +40,13 @@ class Curso extends Model
     public function docente(): BelongsTo
     {
         return $this->belongsTo(Usuario::class, 'docente_id');
+    }
+
+    /**
+     * @return HasMany<SesionClase, $this>
+     */
+    public function sesiones(): HasMany
+    {
+        return $this->hasMany(SesionClase::class);
     }
 }
