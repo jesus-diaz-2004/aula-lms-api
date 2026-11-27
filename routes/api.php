@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\MaterialController;
 use App\Http\Controllers\Api\MisCursosController;
 use App\Http\Controllers\Api\SeccionController;
 use App\Http\Controllers\Api\SemestreController;
+use App\Http\Controllers\Api\SesionClaseController;
 use App\Http\Controllers\Api\UsuarioController;
 use Illuminate\Support\Facades\Route;
 
@@ -72,4 +73,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('/materiales/{material}/estado', [MaterialController::class, 'cambiarEstado']);
     Route::get('/materiales/{material}/descargar', [MaterialController::class, 'descargar']);
     Route::delete('/materiales/{material}', [MaterialController::class, 'destroy']);
+    Route::post('/cursos/{curso}/sesiones', [SesionClaseController::class, 'store']);
 });
