@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\EstadoAsistencia;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Asistencias\ActualizarSesionRequest;
 use App\Http\Requests\Asistencias\RegistrarSesionRequest;
 use App\Http\Resources\SesionClaseResource;
 use App\Models\Curso;
@@ -69,6 +70,41 @@ class SesionClaseController extends Controller
             'message' => 'Sesión registrada.',
             'sesion' => new SesionClaseResource($sesion),
         ], 201);
+    }
+
+    /**
+     * Modificar la asistencia de una sesión
+     *
+     * Cambia el tema y el estado u observación de los alumnos que se manden en
+     * `asistencias`. Los alumnos que no vengan se quedan como estaban. La fecha
+     * no se puede cambiar.
+     */
+    public function update(ActualizarSesionRequest $request, SesionClase $sesion): JsonResponse
+    {
+        // * Todo o nada: no debe quedar la lista cambiada a medias.
+        DB::transaction(function () use ($request, $sesion) {
+            // Si no mandan el tema, se conserva el que ya tenía.
+            if ($request->has('tema')) {
+                $sesion->update(['tema' => $request->tema]);
+            }
+
+            foreach ($request->input('asistencias', []) as $enviada) {
+                // El sesion_clase_id evita tocar la lista de otra sesión.
+                $sesion->asistencias()
+                    ->where('alumno_id', $enviada['alumno_id'])
+                    ->update([
+                        'estado' => $enviada['estado'],
+                        'observacion' => $enviada['observacion'] ?? null,
+                    ]);
+            }
+        });
+
+        $this->cargarLista($sesion);
+
+        return response()->json([
+            'message' => 'Asistencia actualizada.',
+            'sesion' => new SesionClaseResource($sesion),
+        ]);
     }
 
     /**

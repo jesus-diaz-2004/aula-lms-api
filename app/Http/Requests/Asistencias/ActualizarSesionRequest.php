@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Http\Requests\Asistencias;
+
+use App\Enums\EstadoAsistencia;
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class ActualizarSesionRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        // TODO: HU-22 tarea 5 aplicar la política de acceso al curso.
+        return true;
+    }
+
+    /**
+     * @return array<string, ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        // TODO: HU-22 tarea 4 que los alumnos sean de la lista de la sesión.
+        return [
+            // * La fecha no se cambia: si el día está mal, se crea otra sesión.
+            'tema' => ['sometimes', 'nullable', 'string', 'max:150'],
+            // * Solo se mandan los alumnos que cambian: los demás se quedan igual.
+            'asistencias' => ['sometimes', 'array'],
+            'asistencias.*.alumno_id' => ['required', 'integer', 'distinct'],
+            'asistencias.*.estado' => ['required', Rule::enum(EstadoAsistencia::class)],
+            'asistencias.*.observacion' => ['nullable', 'string', 'max:255'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'tema.max' => 'El tema no puede tener más de 150 caracteres.',
+            'asistencias.array' => 'Las asistencias deben enviarse como una lista.',
+            'asistencias.*.alumno_id.required' => 'Falta el alumno en una de las asistencias.',
+            'asistencias.*.alumno_id.integer' => 'El alumno debe indicarse con su id.',
+            'asistencias.*.alumno_id.distinct' => 'Un alumno aparece más de una vez en la lista.',
+            'asistencias.*.estado.required' => 'Falta el estado en una de las asistencias.',
+            'asistencias.*.estado.enum' => 'El estado debe ser presente, ausente, retardo o justificado.',
+            'asistencias.*.observacion.max' => 'La observación no puede tener más de 255 caracteres.',
+        ];
+    }
+}

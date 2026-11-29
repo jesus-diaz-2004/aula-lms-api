@@ -74,4 +74,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/materiales/{material}/descargar', [MaterialController::class, 'descargar']);
     Route::delete('/materiales/{material}', [MaterialController::class, 'destroy']);
     Route::post('/cursos/{curso}/sesiones', [SesionClaseController::class, 'store']);
+    Route::put('/sesiones/{sesion}', [SesionClaseController::class, 'update']);
 });
