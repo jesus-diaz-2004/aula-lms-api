@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AsistenciaCursoController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CursoAlumnoController;
 use App\Http\Controllers\Api\CursoContenidoController;
@@ -73,6 +74,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('/materiales/{material}/estado', [MaterialController::class, 'cambiarEstado']);
     Route::get('/materiales/{material}/descargar', [MaterialController::class, 'descargar']);
     Route::delete('/materiales/{material}', [MaterialController::class, 'destroy']);
+    Route::get('/cursos/{curso}/asistencia', [AsistenciaCursoController::class, 'index']);
     Route::get('/cursos/{curso}/sesiones', [SesionClaseController::class, 'index']);
     Route::post('/cursos/{curso}/sesiones', [SesionClaseController::class, 'store']);
     Route::get('/sesiones/{sesion}', [SesionClaseController::class, 'show']);
