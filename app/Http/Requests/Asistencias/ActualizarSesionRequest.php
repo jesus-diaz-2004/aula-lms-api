@@ -6,6 +6,7 @@ use App\Enums\EstadoAsistencia;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class ActualizarSesionRequest extends FormRequest
 {
@@ -20,7 +21,6 @@ class ActualizarSesionRequest extends FormRequest
      */
     public function rules(): array
     {
-        // TODO: HU-22 tarea 4 que los alumnos sean de la lista de la sesión.
         return [
             // * La fecha no se cambia: si el día está mal, se crea otra sesión.
             'tema' => ['sometimes', 'nullable', 'string', 'max:150'],
@@ -29,6 +29,34 @@ class ActualizarSesionRequest extends FormRequest
             'asistencias.*.alumno_id' => ['required', 'integer', 'distinct'],
             'asistencias.*.estado' => ['required', Rule::enum(EstadoAsistencia::class)],
             'asistencias.*.observacion' => ['nullable', 'string', 'max:255'],
+        ];
+    }
+
+    /**
+     * Revisa que cada alumno enviado esté en la lista de esta sesión.
+     *
+     * @return array<int, callable>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator) {
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                // * La lista se armó al crear la sesión: aquí no se agregan alumnos nuevos.
+                $alumnosDeLaLista = $this->route('sesion')->asistencias()->pluck('alumno_id')->all();
+
+                foreach ($this->input('asistencias', []) as $indice => $asistencia) {
+                    if (! in_array($asistencia['alumno_id'], $alumnosDeLaLista)) {
+                        $validator->errors()->add(
+                            'asistencias.'.$indice.'.alumno_id',
+                            'El alumno no está en la lista de esta sesión.'
+                        );
+                    }
+                }
+            },
         ];
     }
 
