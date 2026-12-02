@@ -12,8 +12,8 @@ class ActualizarSesionRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // TODO: HU-22 tarea 5 aplicar la política de acceso al curso.
-        return true;
+        // El permiso es del curso: se busca el curso de la sesión.
+        return $this->user()->can('registrarAsistencia', $this->route('sesion')->curso);
     }
 
     /**

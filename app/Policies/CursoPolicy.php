@@ -69,6 +69,15 @@ class CursoPolicy
         return $this->esSuDocente($actor, $curso);
     }
 
+    /**
+     * Quién puede registrar y modificar la asistencia de un curso. Solo su
+     * docente: el administrador no pasa lista.
+     */
+    public function registrarAsistencia(Usuario $actor, Curso $curso): bool
+    {
+        return $this->esSuDocente($actor, $curso);
+    }
+
     public function viewAny(Usuario $actor): bool
     {
         return $actor->rol === Rol::Administrador;

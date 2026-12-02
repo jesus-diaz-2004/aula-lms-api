@@ -13,8 +13,8 @@ class RegistrarSesionRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // TODO: HU-22 tarea 5 aplicar la política de acceso al curso.
-        return true;
+        // * Se revisa antes de validar, para no contarle a otro docente si ya hay sesión ese día.
+        return $this->user()->can('registrarAsistencia', $this->route('curso'));
     }
 
     /**
