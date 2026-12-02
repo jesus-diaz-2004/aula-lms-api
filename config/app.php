@@ -65,7 +65,8 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    // * Hora de Sinaloa: "hoy" debe ser el día de la facultad (ej. fecha de la asistencia).
+    'timezone' => env('APP_TIMEZONE', 'America/Mazatlan'),
 
     /*
     |--------------------------------------------------------------------------
