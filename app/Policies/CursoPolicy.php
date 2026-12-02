@@ -78,6 +78,20 @@ class CursoPolicy
         return $this->esSuDocente($actor, $curso);
     }
 
+    /**
+     * Quién puede consultar la asistencia de todo el curso (sesiones, listas y
+     * resumen por alumno). Su docente y el administrador; el alumno solo ve la
+     * suya en otra historia.
+     */
+    public function consultarAsistencia(Usuario $actor, Curso $curso): bool
+    {
+        if ($actor->rol === Rol::Administrador) {
+            return true;
+        }
+
+        return $this->esSuDocente($actor, $curso);
+    }
+
     public function viewAny(Usuario $actor): bool
     {
         return $actor->rol === Rol::Administrador;

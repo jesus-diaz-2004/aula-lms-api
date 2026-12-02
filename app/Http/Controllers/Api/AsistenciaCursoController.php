@@ -11,6 +11,7 @@ use App\Services\CalculadoraAsistencia;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 #[Group('Asistencia', weight: 7)]
@@ -32,7 +33,8 @@ class AsistenciaCursoController extends Controller
      */
     public function index(Request $request, Curso $curso): JsonResponse
     {
-        // TODO: HU-23 tarea 4 aplicar la política de acceso al curso.
+        // * El permiso va antes de validar, para no responder 422 a quien no tiene acceso.
+        Gate::authorize('consultarAsistencia', $curso);
 
         $request->validate([
             'orden' => ['nullable', Rule::in(['nombre', 'porcentaje'])],

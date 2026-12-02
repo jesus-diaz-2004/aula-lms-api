@@ -14,6 +14,7 @@ use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 #[Group('Asistencia', weight: 7)]
 class SesionClaseController extends Controller
@@ -26,7 +27,7 @@ class SesionClaseController extends Controller
      */
     public function index(Curso $curso): AnonymousResourceCollection
     {
-        // TODO: HU-23 tarea 4 aplicar la política de acceso al curso.
+        Gate::authorize('consultarAsistencia', $curso);
 
         // El id desempata, aunque no puede haber dos sesiones el mismo día.
         $sesiones = $curso->sesiones()
@@ -44,7 +45,8 @@ class SesionClaseController extends Controller
      */
     public function show(SesionClase $sesion): SesionClaseResource
     {
-        // TODO: HU-23 tarea 4 aplicar la política de acceso al curso.
+        // El permiso se revisa sobre el curso al que pertenece la sesión.
+        Gate::authorize('consultarAsistencia', $sesion->curso);
 
         $this->cargarLista($sesion);
 
