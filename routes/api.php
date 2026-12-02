@@ -73,6 +73,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('/materiales/{material}/estado', [MaterialController::class, 'cambiarEstado']);
     Route::get('/materiales/{material}/descargar', [MaterialController::class, 'descargar']);
     Route::delete('/materiales/{material}', [MaterialController::class, 'destroy']);
+    Route::get('/cursos/{curso}/sesiones', [SesionClaseController::class, 'index']);
     Route::post('/cursos/{curso}/sesiones', [SesionClaseController::class, 'store']);
+    Route::get('/sesiones/{sesion}', [SesionClaseController::class, 'show']);
     Route::put('/sesiones/{sesion}', [SesionClaseController::class, 'update']);
 });

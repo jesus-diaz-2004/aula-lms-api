@@ -12,11 +12,45 @@ use App\Models\GrupoAlumno;
 use App\Models\SesionClase;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 
 #[Group('Asistencia', weight: 7)]
 class SesionClaseController extends Controller
 {
+    /**
+     * Listar las sesiones de un curso
+     *
+     * Devuelve las sesiones del curso de la más reciente a la más antigua, sin
+     * la lista de asistencia. Para ver la lista se abre la sesión.
+     */
+    public function index(Curso $curso): AnonymousResourceCollection
+    {
+        // TODO: HU-23 tarea 4 aplicar la política de acceso al curso.
+
+        // El id desempata, aunque no puede haber dos sesiones el mismo día.
+        $sesiones = $curso->sesiones()
+            ->orderByDesc('fecha')
+            ->orderByDesc('id')
+            ->get();
+
+        return SesionClaseResource::collection($sesiones);
+    }
+
+    /**
+     * Ver una sesión con su lista de asistencia
+     *
+     * Devuelve la sesión y la asistencia de cada alumno, ordenada por nombre.
+     */
+    public function show(SesionClase $sesion): SesionClaseResource
+    {
+        // TODO: HU-23 tarea 4 aplicar la política de acceso al curso.
+
+        $this->cargarLista($sesion);
+
+        return new SesionClaseResource($sesion);
+    }
+
     /**
      * Registrar una sesión de clase
      *
