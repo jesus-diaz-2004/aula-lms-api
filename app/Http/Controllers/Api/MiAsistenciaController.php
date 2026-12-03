@@ -10,6 +10,7 @@ use App\Services\CalculadoraAsistencia;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 #[Group('Asistencia', weight: 7)]
 class MiAsistenciaController extends Controller
@@ -27,7 +28,7 @@ class MiAsistenciaController extends Controller
      */
     public function show(Request $request, Curso $curso): JsonResponse
     {
-        // TODO: HU-24 tarea 3 aplicar la política de acceso al curso.
+        Gate::authorize('verMiAsistencia', $curso);
 
         $alumno = $request->user();
 

@@ -28,15 +28,7 @@ class CursoPolicy
             return true;
         }
 
-        if ($actor->rol !== Rol::Alumno) {
-            return false;
-        }
-
-        // ! Un alumno dado de baja del grupo ya no entra a sus cursos.
-        return GrupoAlumno::activos()
-            ->where('grupo_id', $curso->grupo_id)
-            ->where('alumno_id', $actor->id)
-            ->exists();
+        return $this->esSuAlumno($actor, $curso);
     }
 
     /**
@@ -92,6 +84,15 @@ class CursoPolicy
         return $this->esSuDocente($actor, $curso);
     }
 
+    /**
+     * Quién puede ver "mi asistencia" de un curso. Solo un alumno activo del
+     * grupo: el docente y el administrador usan el resumen del curso.
+     */
+    public function verMiAsistencia(Usuario $actor, Curso $curso): bool
+    {
+        return $this->esSuAlumno($actor, $curso);
+    }
+
     public function viewAny(Usuario $actor): bool
     {
         return $actor->rol === Rol::Administrador;
@@ -111,5 +112,18 @@ class CursoPolicy
     private function esSuDocente(Usuario $actor, Curso $curso): bool
     {
         return $actor->rol === Rol::Docente && $curso->docente_id === $actor->id;
+    }
+
+    private function esSuAlumno(Usuario $actor, Curso $curso): bool
+    {
+        if ($actor->rol !== Rol::Alumno) {
+            return false;
+        }
+
+        // ! Un alumno dado de baja del grupo ya no entra a sus cursos.
+        return GrupoAlumno::activos()
+            ->where('grupo_id', $curso->grupo_id)
+            ->where('alumno_id', $actor->id)
+            ->exists();
     }
 }
