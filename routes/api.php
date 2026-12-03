@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\ImportacionAlumnosGrupoController;
 use App\Http\Controllers\Api\ImportacionUsuariosController;
 use App\Http\Controllers\Api\MateriaController;
 use App\Http\Controllers\Api\MaterialController;
+use App\Http\Controllers\Api\MiAsistenciaController;
 use App\Http\Controllers\Api\MisCursosController;
 use App\Http\Controllers\Api\SeccionController;
 use App\Http\Controllers\Api\SemestreController;
@@ -75,6 +76,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/materiales/{material}/descargar', [MaterialController::class, 'descargar']);
     Route::delete('/materiales/{material}', [MaterialController::class, 'destroy']);
     Route::get('/cursos/{curso}/asistencia', [AsistenciaCursoController::class, 'index']);
+    Route::get('/cursos/{curso}/mi-asistencia', [MiAsistenciaController::class, 'show']);
     Route::get('/cursos/{curso}/sesiones', [SesionClaseController::class, 'index']);
     Route::post('/cursos/{curso}/sesiones', [SesionClaseController::class, 'store']);
     Route::get('/sesiones/{sesion}', [SesionClaseController::class, 'show']);
