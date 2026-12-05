@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\MateriaController;
 use App\Http\Controllers\Api\MaterialController;
 use App\Http\Controllers\Api\MiAsistenciaController;
 use App\Http\Controllers\Api\MisCursosController;
+use App\Http\Controllers\Api\RubroController;
 use App\Http\Controllers\Api\SeccionController;
 use App\Http\Controllers\Api\SemestreController;
 use App\Http\Controllers\Api\SesionClaseController;
@@ -81,4 +82,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/cursos/{curso}/sesiones', [SesionClaseController::class, 'store']);
     Route::get('/sesiones/{sesion}', [SesionClaseController::class, 'show']);
     Route::put('/sesiones/{sesion}', [SesionClaseController::class, 'update']);
+
+    // * Rubros de evaluación del curso.
+    Route::post('/cursos/{curso}/rubros', [RubroController::class, 'store']);
+    Route::put('/rubros/{rubro}', [RubroController::class, 'update']);
+    Route::delete('/rubros/{rubro}', [RubroController::class, 'destroy']);
 });
