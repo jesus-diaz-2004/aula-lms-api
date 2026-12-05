@@ -84,12 +84,19 @@ class RubroController extends Controller
     /**
      * Eliminar un rubro
      *
-     * Borra el rubro del curso.
+     * Borra el rubro del curso. Si el rubro ya tiene tareas o exámenes,
+     * responde 409 y no borra nada.
      */
     public function destroy(Rubro $rubro): JsonResponse
     {
         // TODO: HU-25 tarea 6 revisar que sea el docente asignado al curso del rubro.
-        // TODO: HU-25 tarea 4 impedir borrar un rubro que tenga actividades.
+
+        // ! Sin esta revisión, las actividades se quedarían sin rubro.
+        if ($rubro->tieneActividades()) {
+            return response()->json([
+                'message' => 'No se puede eliminar un rubro que tiene actividades asignadas.',
+            ], 409);
+        }
 
         $rubro->delete();
 

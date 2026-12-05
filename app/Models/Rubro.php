@@ -34,4 +34,15 @@ class Rubro extends Model
     {
         return $this->belongsTo(Curso::class);
     }
+
+    /**
+     * Dice si el rubro ya tiene tareas o exámenes. Un rubro así no se puede
+     * eliminar ni reemplazar al copiar rubros de otro curso.
+     */
+    public function tieneActividades(): bool
+    {
+        // TODO: HU-26 revisar si el rubro tiene tareas.
+        // TODO: HU-38 revisar si el rubro tiene exámenes.
+        return false;
+    }
 }
