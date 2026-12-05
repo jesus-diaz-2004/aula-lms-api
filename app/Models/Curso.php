@@ -57,4 +57,14 @@ class Curso extends Model
     {
         return $this->hasMany(Rubro::class);
     }
+
+    /**
+     * Tareas y exámenes del curso.
+     *
+     * @return HasMany<Actividad, $this>
+     */
+    public function actividades(): HasMany
+    {
+        return $this->hasMany(Actividad::class);
+    }
 }

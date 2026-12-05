@@ -1,0 +1,81 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\EstadoActividad;
+use App\Enums\TipoActividad;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * Una tarea o un examen de un curso, calificado con uno de sus rubros.
+ */
+#[Fillable([
+    'curso_id',
+    'rubro_id',
+    'tipo',
+    'titulo',
+    'instrucciones',
+    'puntaje_maximo',
+    'publicar_en',
+    'abre_en',
+    'fecha_limite',
+    'acepta_tardias',
+    'duracion_minutos',
+    'intentos_maximos',
+    'mostrar_respuestas',
+    'resultado_inmediato',
+    'estado',
+])]
+class Actividad extends Model
+{
+    protected $table = 'actividades';
+
+    // Igual que los valores por defecto de las columnas.
+    protected $attributes = [
+        'estado' => 'borrador',
+        'acepta_tardias' => false,
+        'mostrar_respuestas' => false,
+        'resultado_inmediato' => false,
+    ];
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'tipo' => TipoActividad::class,
+            'estado' => EstadoActividad::class,
+            'puntaje_maximo' => 'decimal:2',
+            'publicar_en' => 'datetime',
+            'abre_en' => 'datetime',
+            'fecha_limite' => 'datetime',
+            'notificada_en' => 'datetime',
+            'acepta_tardias' => 'boolean',
+            'duracion_minutos' => 'integer',
+            'intentos_maximos' => 'integer',
+            'mostrar_respuestas' => 'boolean',
+            'resultado_inmediato' => 'boolean',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<Curso, $this>
+     */
+    public function curso(): BelongsTo
+    {
+        return $this->belongsTo(Curso::class);
+    }
+
+    /**
+     * @return BelongsTo<Rubro, $this>
+     */
+    public function rubro(): BelongsTo
+    {
+        return $this->belongsTo(Rubro::class);
+    }
+}

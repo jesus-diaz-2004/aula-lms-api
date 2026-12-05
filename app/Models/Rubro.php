@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Un rubro de evaluación de un curso (por ejemplo "Tareas 30%").
@@ -36,13 +37,22 @@ class Rubro extends Model
     }
 
     /**
+     * Tareas y exámenes que se califican con este rubro.
+     *
+     * @return HasMany<Actividad, $this>
+     */
+    public function actividades(): HasMany
+    {
+        return $this->hasMany(Actividad::class);
+    }
+
+    /**
      * Dice si el rubro ya tiene tareas o exámenes. Un rubro así no se puede
      * eliminar ni reemplazar al copiar rubros de otro curso.
      */
     public function tieneActividades(): bool
     {
-        // TODO: HU-26 revisar si el rubro tiene tareas.
-        // TODO: HU-38 revisar si el rubro tiene exámenes.
-        return false;
+        // * Tareas y exámenes viven en la misma tabla, así que esto cubre los dos.
+        return $this->actividades()->exists();
     }
 }
