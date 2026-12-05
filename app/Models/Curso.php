@@ -49,4 +49,12 @@ class Curso extends Model
     {
         return $this->hasMany(SesionClase::class);
     }
+
+    /**
+     * @return HasMany<Rubro, $this>
+     */
+    public function rubros(): HasMany
+    {
+        return $this->hasMany(Rubro::class);
+    }
 }
