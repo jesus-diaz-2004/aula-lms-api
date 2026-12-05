@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Rubros\ActualizarRubroRequest;
+use App\Http\Requests\Rubros\CopiarRubrosRequest;
 use App\Http\Requests\Rubros\RegistrarRubroRequest;
 use App\Http\Resources\RubroResource;
 use App\Models\Curso;
 use App\Models\Rubro;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 
 #[Group('Evaluación', weight: 8)]
 class RubroController extends Controller
@@ -25,23 +27,60 @@ class RubroController extends Controller
     {
         // TODO: HU-25 tarea 6 revisar que sea el docente asignado o un alumno del grupo.
 
-        $rubros = $curso->rubros()->orderBy('id')->get();
+        return response()->json([
+            'data' => $this->listado($curso),
+        ]);
+    }
 
-        $suma = 0;
+    /**
+     * Copiar los rubros de otro curso
+     *
+     * Copia los nombres y porcentajes de los rubros de otro curso del mismo
+     * docente; no copia actividades ni calificaciones. Si el curso ya tiene
+     * rubros, responde 409 con cuántos son y no cambia nada: para
+     * reemplazarlos se repite la petición con `confirmar` en true. Si alguno
+     * de sus rubros ya tiene actividades, responde 409 y no se permite.
+     */
+    public function copiar(CopiarRubrosRequest $request, Curso $curso): JsonResponse
+    {
+        $actuales = $curso->rubros()->get();
 
-        foreach ($rubros as $rubro) {
-            $suma += $rubro->porcentaje;
+        // * Se revisa antes que la confirmación: con actividades no se permite ni confirmando.
+        foreach ($actuales as $rubro) {
+            if ($rubro->tieneActividades()) {
+                return response()->json([
+                    'message' => 'No se pueden reemplazar los rubros: alguno ya tiene actividades asignadas.',
+                ], 409);
+            }
         }
 
+        $totalActuales = count($actuales);
+
+        if ($totalActuales > 0 && ! $request->boolean('confirmar')) {
+            return response()->json([
+                'message' => 'El curso ya tiene rubros. Confirma para reemplazarlos.',
+                'rubros' => $totalActuales,
+            ], 409);
+        }
+
+        $origen = Curso::find($request->curso_origen_id);
+
+        // ! Todo o nada: si algo falla, el curso se queda con sus rubros de antes.
+        DB::transaction(function () use ($curso, $origen) {
+            $curso->rubros()->delete();
+
+            foreach ($origen->rubros()->orderBy('id')->get() as $rubro) {
+                $curso->rubros()->create([
+                    'nombre' => $rubro->nombre,
+                    'porcentaje' => $rubro->porcentaje,
+                ]);
+            }
+        });
+
         return response()->json([
-            'data' => [
-                'curso_id' => $curso->id,
-                'rubros' => RubroResource::collection($rubros),
-                'suma_porcentajes' => $suma,
-                // * Los porcentajes son enteros, así que la comparación es exacta.
-                'suma_valida' => $suma === 100,
-            ],
-        ]);
+            'message' => 'Rubros copiados.',
+            'data' => $this->listado($curso),
+        ], 201);
     }
 
     /**
@@ -103,5 +142,30 @@ class RubroController extends Controller
         return response()->json([
             'message' => 'Rubro eliminado.',
         ]);
+    }
+
+    /**
+     * Arma la lista de rubros del curso con la suma de sus porcentajes.
+     * La usan el listado y la copia, para que respondan igual.
+     *
+     * @return array<string, mixed>
+     */
+    private function listado(Curso $curso): array
+    {
+        $rubros = $curso->rubros()->orderBy('id')->get();
+
+        $suma = 0;
+
+        foreach ($rubros as $rubro) {
+            $suma += $rubro->porcentaje;
+        }
+
+        return [
+            'curso_id' => $curso->id,
+            'rubros' => RubroResource::collection($rubros),
+            'suma_porcentajes' => $suma,
+            // * Los porcentajes son enteros, así que la comparación es exacta.
+            'suma_valida' => $suma === 100,
+        ];
     }
 }

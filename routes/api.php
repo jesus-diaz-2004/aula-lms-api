@@ -86,6 +86,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // * Rubros de evaluación del curso.
     Route::get('/cursos/{curso}/rubros', [RubroController::class, 'index']);
     Route::post('/cursos/{curso}/rubros', [RubroController::class, 'store']);
+    Route::post('/cursos/{curso}/rubros/copiar', [RubroController::class, 'copiar']);
     Route::put('/rubros/{rubro}', [RubroController::class, 'update']);
     Route::delete('/rubros/{rubro}', [RubroController::class, 'destroy']);
 });
