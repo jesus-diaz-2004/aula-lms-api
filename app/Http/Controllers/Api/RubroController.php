@@ -15,6 +15,36 @@ use Illuminate\Http\JsonResponse;
 class RubroController extends Controller
 {
     /**
+     * Listar los rubros de un curso
+     *
+     * Devuelve los rubros en el orden en que se crearon, la suma de sus
+     * porcentajes y si la suma es válida. Solo es válida si es exactamente
+     * 100: sin eso no se pueden publicar tareas ni exámenes.
+     */
+    public function index(Curso $curso): JsonResponse
+    {
+        // TODO: HU-25 tarea 6 revisar que sea el docente asignado o un alumno del grupo.
+
+        $rubros = $curso->rubros()->orderBy('id')->get();
+
+        $suma = 0;
+
+        foreach ($rubros as $rubro) {
+            $suma += $rubro->porcentaje;
+        }
+
+        return response()->json([
+            'data' => [
+                'curso_id' => $curso->id,
+                'rubros' => RubroResource::collection($rubros),
+                'suma_porcentajes' => $suma,
+                // * Los porcentajes son enteros, así que la comparación es exacta.
+                'suma_valida' => $suma === 100,
+            ],
+        ]);
+    }
+
+    /**
      * Registrar un rubro
      *
      * Agrega un rubro de evaluación al curso con su nombre y su porcentaje.
