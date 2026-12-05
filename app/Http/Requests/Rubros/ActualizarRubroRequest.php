@@ -10,8 +10,8 @@ class ActualizarRubroRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // TODO: HU-25 tarea 6 revisar que sea el docente asignado al curso del rubro.
-        return true;
+        // El permiso se revisa sobre el curso al que pertenece el rubro.
+        return $this->user()->can('gestionarRubros', $this->route('rubro')->curso);
     }
 
     /**

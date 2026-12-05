@@ -93,6 +93,15 @@ class CursoPolicy
         return $this->esSuAlumno($actor, $curso);
     }
 
+    /**
+     * Quién puede crear, editar, borrar y copiar los rubros de un curso. Solo
+     * su docente: el administrador no. Para consultarlos basta con view().
+     */
+    public function gestionarRubros(Usuario $actor, Curso $curso): bool
+    {
+        return $this->esSuDocente($actor, $curso);
+    }
+
     public function viewAny(Usuario $actor): bool
     {
         return $actor->rol === Rol::Administrador;

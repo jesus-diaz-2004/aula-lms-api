@@ -12,6 +12,7 @@ use App\Models\Rubro;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 #[Group('Evaluación', weight: 8)]
 class RubroController extends Controller
@@ -25,7 +26,8 @@ class RubroController extends Controller
      */
     public function index(Curso $curso): JsonResponse
     {
-        // TODO: HU-25 tarea 6 revisar que sea el docente asignado o un alumno del grupo.
+        // * Los ve quien puede entrar al curso: su docente, sus alumnos activos y el administrador.
+        Gate::authorize('view', $curso);
 
         return response()->json([
             'data' => $this->listado($curso),
@@ -128,7 +130,8 @@ class RubroController extends Controller
      */
     public function destroy(Rubro $rubro): JsonResponse
     {
-        // TODO: HU-25 tarea 6 revisar que sea el docente asignado al curso del rubro.
+        // El permiso va primero, para no decirle a cualquiera si el rubro tiene actividades.
+        Gate::authorize('gestionarRubros', $rubro->curso);
 
         // ! Sin esta revisión, las actividades se quedarían sin rubro.
         if ($rubro->tieneActividades()) {

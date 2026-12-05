@@ -10,8 +10,7 @@ class RegistrarRubroRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // TODO: HU-25 tarea 6 revisar que sea el docente asignado al curso.
-        return true;
+        return $this->user()->can('gestionarRubros', $this->route('curso'));
     }
 
     /**
