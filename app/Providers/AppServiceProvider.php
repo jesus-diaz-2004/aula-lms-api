@@ -2,8 +2,11 @@
 
 namespace App\Providers;
 
+use App\Enums\TipoActividad;
+use App\Models\Actividad;
 use App\Models\Usuario;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -25,6 +28,11 @@ class AppServiceProvider extends ServiceProvider
         // * En local Scramble la abre sin preguntar a este gate.
         Gate::define('viewApiDocs', function (?Usuario $usuario) {
             return false;
+        });
+
+        // * Tareas y exámenes viven en la misma tabla: en /tareas/{tarea} un examen da 404.
+        Route::bind('tarea', function (string $valor) {
+            return Actividad::where('tipo', TipoActividad::Tarea)->findOrFail($valor);
         });
     }
 }

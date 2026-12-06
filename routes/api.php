@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\RubroController;
 use App\Http\Controllers\Api\SeccionController;
 use App\Http\Controllers\Api\SemestreController;
 use App\Http\Controllers\Api\SesionClaseController;
+use App\Http\Controllers\Api\TareaController;
 use App\Http\Controllers\Api\UsuarioController;
 use Illuminate\Support\Facades\Route;
 
@@ -89,4 +90,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/cursos/{curso}/rubros/copiar', [RubroController::class, 'copiar']);
     Route::put('/rubros/{rubro}', [RubroController::class, 'update']);
     Route::delete('/rubros/{rubro}', [RubroController::class, 'destroy']);
+
+    // * Tareas del curso: se guardan en la tabla actividades con tipo tarea.
+    Route::post('/cursos/{curso}/tareas', [TareaController::class, 'store']);
+    Route::put('/tareas/{tarea}', [TareaController::class, 'update']);
+    Route::delete('/tareas/{tarea}', [TareaController::class, 'destroy']);
 });

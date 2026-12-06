@@ -102,6 +102,15 @@ class CursoPolicy
         return $this->esSuDocente($actor, $curso);
     }
 
+    /**
+     * Quién puede crear, editar y borrar las tareas de un curso. Solo su
+     * docente: el administrador no.
+     */
+    public function gestionarTareas(Usuario $actor, Curso $curso): bool
+    {
+        return $this->esSuDocente($actor, $curso);
+    }
+
     public function viewAny(Usuario $actor): bool
     {
         return $actor->rol === Rol::Administrador;
