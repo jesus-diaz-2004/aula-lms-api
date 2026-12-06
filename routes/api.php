@@ -92,6 +92,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/rubros/{rubro}', [RubroController::class, 'destroy']);
 
     // * Tareas del curso: se guardan en la tabla actividades con tipo tarea.
+    Route::get('/cursos/{curso}/tareas', [TareaController::class, 'index']);
     Route::post('/cursos/{curso}/tareas', [TareaController::class, 'store']);
     Route::put('/tareas/{tarea}', [TareaController::class, 'update']);
     Route::delete('/tareas/{tarea}', [TareaController::class, 'destroy']);

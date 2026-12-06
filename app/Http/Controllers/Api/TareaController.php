@@ -11,11 +11,52 @@ use App\Models\Actividad;
 use App\Models\Curso;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 #[Group('Evaluación', weight: 8)]
 class TareaController extends Controller
 {
+    /**
+     * Listar las tareas de un curso
+     *
+     * Devuelve las tareas ordenadas por fecha límite, de la más cercana a la
+     * más lejana. Con `filtro=proximas` solo salen las que todavía no vencen y
+     * con `filtro=vencidas`, las que ya vencieron.
+     */
+    public function index(Request $request, Curso $curso): JsonResponse
+    {
+        // * Las ve quien puede entrar al curso: su docente, sus alumnos activos y el administrador.
+        Gate::authorize('view', $curso);
+
+        $request->validate([
+            'filtro' => ['nullable', Rule::in(['proximas', 'vencidas'])],
+        ], [
+            'filtro.in' => 'El filtro debe ser proximas o vencidas.',
+        ]);
+
+        $consulta = $curso->actividades()
+            ->where('tipo', TipoActividad::Tarea)
+            // Se trae el rubro de todas las tareas en una sola consulta.
+            ->with('rubro');
+
+        if ($request->filtro === 'proximas') {
+            $consulta->where('fecha_limite', '>=', now());
+        }
+
+        if ($request->filtro === 'vencidas') {
+            $consulta->where('fecha_limite', '<', now());
+        }
+
+        // * Si dos tareas vencen al mismo tiempo, sale primero la que se creó antes.
+        $tareas = $consulta->orderBy('fecha_limite')->orderBy('id')->get();
+
+        return response()->json([
+            'data' => TareaResource::collection($tareas),
+        ]);
+    }
+
     /**
      * Registrar una tarea
      *
