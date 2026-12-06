@@ -58,6 +58,23 @@ class TareaController extends Controller
     }
 
     /**
+     * Ver una tarea
+     *
+     * Devuelve los datos de la tarea con su rubro. La puede ver quien puede
+     * entrar a su curso.
+     */
+    public function show(Actividad $tarea): JsonResponse
+    {
+        Gate::authorize('view', $tarea->curso);
+
+        $tarea->load('rubro');
+
+        return response()->json([
+            'data' => new TareaResource($tarea),
+        ]);
+    }
+
+    /**
      * Registrar una tarea
      *
      * Crea una tarea en el curso. Se guarda como borrador: los alumnos

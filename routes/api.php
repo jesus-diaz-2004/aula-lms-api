@@ -94,6 +94,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // * Tareas del curso: se guardan en la tabla actividades con tipo tarea.
     Route::get('/cursos/{curso}/tareas', [TareaController::class, 'index']);
     Route::post('/cursos/{curso}/tareas', [TareaController::class, 'store']);
+    Route::get('/tareas/{tarea}', [TareaController::class, 'show']);
     Route::put('/tareas/{tarea}', [TareaController::class, 'update']);
     Route::delete('/tareas/{tarea}', [TareaController::class, 'destroy']);
 });
