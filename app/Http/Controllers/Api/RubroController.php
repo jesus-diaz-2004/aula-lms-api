@@ -157,11 +157,8 @@ class RubroController extends Controller
     {
         $rubros = $curso->rubros()->orderBy('id')->get();
 
-        $suma = 0;
-
-        foreach ($rubros as $rubro) {
-            $suma += $rubro->porcentaje;
-        }
+        // * La misma suma que se revisa al publicar una tarea.
+        $suma = $curso->sumaPorcentajes();
 
         return [
             'curso_id' => $curso->id,

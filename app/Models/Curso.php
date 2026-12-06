@@ -59,6 +59,15 @@ class Curso extends Model
     }
 
     /**
+     * Suma de los porcentajes de los rubros del curso. Para publicar una
+     * tarea tiene que dar exactamente 100.
+     */
+    public function sumaPorcentajes(): int
+    {
+        return (int) $this->rubros()->sum('porcentaje');
+    }
+
+    /**
      * Tareas y exámenes del curso.
      *
      * @return HasMany<Actividad, $this>
