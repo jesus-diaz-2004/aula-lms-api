@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\EstadoActividad;
+use App\Enums\Rol;
 use App\Enums\TipoActividad;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tareas\ActualizarTareaRequest;
@@ -23,7 +25,9 @@ class TareaController extends Controller
      *
      * Devuelve las tareas ordenadas por fecha límite, de la más cercana a la
      * más lejana. Con `filtro=proximas` solo salen las que todavía no vencen y
-     * con `filtro=vencidas`, las que ya vencieron.
+     * con `filtro=vencidas`, las que ya vencieron. El docente y el
+     * administrador ven también los borradores (su `estado` lo indica); el
+     * alumno solo ve las tareas publicadas.
      */
     public function index(Request $request, Curso $curso): JsonResponse
     {
@@ -40,6 +44,11 @@ class TareaController extends Controller
             ->where('tipo', TipoActividad::Tarea)
             // Se trae el rubro de todas las tareas en una sola consulta.
             ->with('rubro');
+
+        // ! El alumno nunca debe recibir un borrador. El docente y el administrador ven todo.
+        if ($request->user()->rol === Rol::Alumno) {
+            $consulta->where('estado', EstadoActividad::Publicada);
+        }
 
         if ($request->filtro === 'proximas') {
             $consulta->where('fecha_limite', '>=', now());
@@ -61,11 +70,19 @@ class TareaController extends Controller
      * Ver una tarea
      *
      * Devuelve los datos de la tarea con su rubro. La puede ver quien puede
-     * entrar a su curso.
+     * entrar a su curso. Si un alumno pide una tarea que no está publicada,
+     * responde 404.
      */
-    public function show(Actividad $tarea): JsonResponse
+    public function show(Request $request, Actividad $tarea): JsonResponse
     {
         Gate::authorize('view', $tarea->curso);
+
+        // * Al alumno se le contesta igual que si no existiera, como en el listado.
+        $esAlumno = $request->user()->rol === Rol::Alumno;
+
+        if ($esAlumno && $tarea->estado !== EstadoActividad::Publicada) {
+            abort(404);
+        }
 
         $tarea->load('rubro');
 
