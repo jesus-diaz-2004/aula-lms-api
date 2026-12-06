@@ -47,10 +47,25 @@ class TareaController extends Controller
      * Editar una tarea
      *
      * Cambia el título, las instrucciones, el rubro, el puntaje máximo, la
-     * fecha límite y si acepta entregas tardías.
+     * fecha límite y si acepta entregas tardías. Si la tarea ya tiene
+     * calificaciones publicadas, responde 409 al intentar cambiar el rubro o
+     * el puntaje máximo, y no cambia nada.
      */
     public function update(ActualizarTareaRequest $request, Actividad $tarea): JsonResponse
     {
+        // ! Cambiar el rubro o el puntaje alteraría las notas que los alumnos ya ven.
+        if ($tarea->tieneCalificacionesPublicadas()) {
+            $cambiaRubro = (int) $request->rubro_id !== $tarea->rubro_id;
+            // * Se comparan como números: "10" y "10.00" son el mismo puntaje.
+            $cambiaPuntaje = (float) $request->puntaje_maximo !== (float) $tarea->puntaje_maximo;
+
+            if ($cambiaRubro || $cambiaPuntaje) {
+                return response()->json([
+                    'message' => 'La tarea ya tiene calificaciones publicadas: no se puede cambiar su rubro ni su puntaje máximo.',
+                ], 409);
+            }
+        }
+
         $tarea->update([
             'titulo' => $request->titulo,
             'instrucciones' => $request->instrucciones,
@@ -69,13 +84,21 @@ class TareaController extends Controller
     /**
      * Eliminar una tarea
      *
-     * Borra la tarea del curso.
+     * Borra la tarea del curso. Si algún alumno ya la entregó, responde 409 y
+     * no borra nada.
      */
     public function destroy(Actividad $tarea): JsonResponse
     {
+        // El permiso va primero, para no decirle a cualquiera si la tarea tiene entregas.
         Gate::authorize('gestionarTareas', $tarea->curso);
 
-        // TODO: HU-26 tarea 5: no borrar si ya tiene entregas.
+        // ! Sin esta revisión, se perderían los trabajos que entregaron los alumnos.
+        if ($tarea->tieneEntregas()) {
+            return response()->json([
+                'message' => 'No se puede eliminar una tarea que ya tiene entregas.',
+            ], 409);
+        }
+
         $tarea->delete();
 
         return response()->json([

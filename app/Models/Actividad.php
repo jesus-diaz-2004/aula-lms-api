@@ -78,4 +78,24 @@ class Actividad extends Model
     {
         return $this->belongsTo(Rubro::class);
     }
+
+    /**
+     * Dice si algún alumno ya entregó la actividad. Una actividad así no se
+     * puede eliminar.
+     */
+    public function tieneEntregas(): bool
+    {
+        // TODO: HU-29 revisar si la actividad tiene entregas.
+        return false;
+    }
+
+    /**
+     * Dice si la actividad ya tiene calificaciones que los alumnos pueden ver.
+     * A una actividad así no se le puede cambiar el rubro ni el puntaje máximo.
+     */
+    public function tieneCalificacionesPublicadas(): bool
+    {
+        // TODO: HU-31 revisar si la actividad tiene calificaciones publicadas.
+        return false;
+    }
 }
