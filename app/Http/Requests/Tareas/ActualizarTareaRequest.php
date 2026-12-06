@@ -2,9 +2,11 @@
 
 namespace App\Http\Requests\Tareas;
 
+use App\Services\LimpiadorHtml;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class ActualizarTareaRequest extends FormRequest
 {
@@ -24,7 +26,8 @@ class ActualizarTareaRequest extends FormRequest
         return [
             // Es PUT: se mandan todos los campos aunque solo cambie uno.
             'titulo' => ['required', 'string', 'max:150'],
-            'instrucciones' => ['nullable', 'string'],
+            // HTML que escribe el docente; se limpia en after().
+            'instrucciones' => ['nullable', 'string', 'max:'.LimpiadorHtml::MAX_CARACTERES],
             'rubro_id' => [
                 'required',
                 'integer',
@@ -39,6 +42,32 @@ class ActualizarTareaRequest extends FormRequest
     }
 
     /**
+     * Limpia el HTML de las instrucciones antes de que lleguen al controlador.
+     *
+     * @return array<int, callable>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator) {
+                if ($validator->errors()->isNotEmpty() || $this->instrucciones === null) {
+                    return;
+                }
+
+                // ! Se guarda solo el HTML limpio: el original puede traer código malicioso.
+                $limpio = LimpiadorHtml::limpiar($this->instrucciones);
+
+                // * Son opcionales: si no queda nada después de limpiarlas, se guardan vacías.
+                if (trim($limpio) === '') {
+                    $limpio = null;
+                }
+
+                $this->merge(['instrucciones' => $limpio]);
+            },
+        ];
+    }
+
+    /**
      * @return array<string, string>
      */
     public function messages(): array
@@ -47,6 +76,7 @@ class ActualizarTareaRequest extends FormRequest
             'titulo.required' => 'El título es obligatorio.',
             'titulo.max' => 'El título no puede tener más de 150 caracteres.',
             'instrucciones.string' => 'Las instrucciones deben ser texto.',
+            'instrucciones.max' => 'Las instrucciones son demasiado largas.',
             'rubro_id.required' => 'El rubro es obligatorio.',
             'rubro_id.integer' => 'El rubro no es válido.',
             'rubro_id.exists' => 'El rubro no pertenece a este curso.',
