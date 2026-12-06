@@ -7,6 +7,7 @@ use App\Enums\Rol;
 use App\Enums\TipoActividad;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tareas\ActualizarTareaRequest;
+use App\Http\Requests\Tareas\CambiarEstadoTareaRequest;
 use App\Http\Requests\Tareas\RegistrarTareaRequest;
 use App\Http\Resources\TareaResource;
 use App\Models\Actividad;
@@ -152,6 +153,31 @@ class TareaController extends Controller
 
         return response()->json([
             'message' => 'Tarea actualizada.',
+            'tarea' => new TareaResource($tarea),
+        ]);
+    }
+
+    /**
+     * Publicar una tarea o regresarla a borrador
+     *
+     * Con `publicada` los alumnos del grupo la ven de inmediato; con
+     * `borrador` vuelve a quedar oculta y solo la ven el docente y el
+     * administrador. Mandar el estado que ya tiene no cambia nada.
+     */
+    public function cambiarEstado(CambiarEstadoTareaRequest $request, Actividad $tarea): JsonResponse
+    {
+        // * Se manda el estado final (no "cambiar"): así un doble clic no la vuelve a ocultar.
+        $tarea->estado = EstadoActividad::from($request->estado);
+        $tarea->save();
+
+        $mensaje = 'Tarea regresada a borrador.';
+
+        if ($tarea->estado === EstadoActividad::Publicada) {
+            $mensaje = 'Tarea publicada.';
+        }
+
+        return response()->json([
+            'message' => $mensaje,
             'tarea' => new TareaResource($tarea),
         ]);
     }

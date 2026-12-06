@@ -96,5 +96,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/cursos/{curso}/tareas', [TareaController::class, 'store']);
     Route::get('/tareas/{tarea}', [TareaController::class, 'show']);
     Route::put('/tareas/{tarea}', [TareaController::class, 'update']);
+    Route::patch('/tareas/{tarea}/estado', [TareaController::class, 'cambiarEstado']);
     Route::delete('/tareas/{tarea}', [TareaController::class, 'destroy']);
 });
