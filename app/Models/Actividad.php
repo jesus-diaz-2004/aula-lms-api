@@ -7,6 +7,7 @@ use App\Enums\TipoActividad;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Una tarea o un examen de un curso, calificado con uno de sus rubros.
@@ -85,8 +86,15 @@ class Actividad extends Model
      */
     public function tieneEntregas(): bool
     {
-        // TODO: HU-29 revisar si la actividad tiene entregas.
-        return false;
+        return $this->entregas()->exists();
+    }
+
+    /**
+     * @return HasMany<Entrega, $this>
+     */
+    public function entregas(): HasMany
+    {
+        return $this->hasMany(Entrega::class);
     }
 
     /**

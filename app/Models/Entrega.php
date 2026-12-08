@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\EstadoEntrega;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * La entrega de un alumno en una tarea, con su texto y sus archivos.
+ */
+#[Fillable(['actividad_id', 'alumno_id', 'texto', 'estado', 'entregada_en'])]
+class Entrega extends Model
+{
+    protected $table = 'entregas';
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'estado' => EstadoEntrega::class,
+            'entregada_en' => 'datetime',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<Actividad, $this>
+     */
+    public function actividad(): BelongsTo
+    {
+        return $this->belongsTo(Actividad::class);
+    }
+
+    /**
+     * @return BelongsTo<Usuario, $this>
+     */
+    public function alumno(): BelongsTo
+    {
+        return $this->belongsTo(Usuario::class, 'alumno_id');
+    }
+
+    /**
+     * @return HasMany<EntregaArchivo, $this>
+     */
+    public function archivos(): HasMany
+    {
+        return $this->hasMany(EntregaArchivo::class);
+    }
+}
