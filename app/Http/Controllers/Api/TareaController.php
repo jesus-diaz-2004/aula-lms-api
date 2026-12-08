@@ -163,10 +163,12 @@ class TareaController extends Controller
      * Con `publicada` los alumnos del grupo la ven de inmediato; con
      * `borrador` vuelve a quedar oculta y solo la ven el docente y el
      * administrador. Mandar el estado que ya tiene no cambia nada.
+     * Regresar a borrador conserva las entregas que ya existan.
      */
     public function cambiarEstado(CambiarEstadoTareaRequest $request, Actividad $tarea): JsonResponse
     {
         // * Se manda el estado final (no "cambiar"): así un doble clic no la vuelve a ocultar.
+        // ! Solo se cambia el estado: al regresar a borrador no se borran las entregas.
         $tarea->estado = EstadoActividad::from($request->estado);
         $tarea->save();
 
