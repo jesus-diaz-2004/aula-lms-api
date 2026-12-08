@@ -4,14 +4,18 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\EstadoEntrega;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Entregas\ModificarEntregaRequest;
 use App\Http\Requests\Entregas\RegistrarEntregaRequest;
+use App\Http\Requests\Entregas\RetirarEntregaRequest;
 use App\Http\Resources\EntregaResource;
 use App\Models\Actividad;
 use App\Models\Entrega;
+use App\Models\Usuario;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 #[Group('Evaluación', weight: 8)]
@@ -39,18 +43,7 @@ class EntregaController extends Controller
         }
 
         // Primero se guardan los archivos en el disco para tener sus rutas.
-        $archivosGuardados = [];
-
-        foreach ($request->file('archivos', []) as $archivo) {
-            $archivosGuardados[] = [
-                // * store() le pone un nombre aleatorio: así no se pisan dos archivos con el mismo nombre.
-                'ruta' => $archivo->store('entregas/tarea_'.$tarea->id, Entrega::DISCO),
-                'nombre_original' => $archivo->getClientOriginalName(),
-                // Se toma del contenido real, no de lo que dice el navegador.
-                'mime' => $archivo->getMimeType(),
-                'tamano' => $archivo->getSize(),
-            ];
-        }
+        $archivosGuardados = $this->guardarArchivos($request->file('archivos', []), $tarea);
 
         try {
             // La entrega y sus archivos se guardan juntos: o todo o nada.
@@ -73,9 +66,7 @@ class EntregaController extends Controller
             });
         } catch (Throwable $error) {
             // Si no se pudo registrar, se borran los archivos para que no queden sueltos en el disco.
-            foreach ($archivosGuardados as $datosArchivo) {
-                Storage::disk(Entrega::DISCO)->delete($datosArchivo['ruta']);
-            }
+            Entrega::borrarDelDisco($this->rutasDe($archivosGuardados));
 
             throw $error;
         }
@@ -86,5 +77,187 @@ class EntregaController extends Controller
             'message' => 'Tarea entregada.',
             'entrega' => new EntregaResource($entrega),
         ], 201);
+    }
+
+    /**
+     * Modificar mi entrega
+     *
+     * El alumno cambia el texto, agrega archivos nuevos (`archivos[]`) y quita
+     * archivos que ya tenía (`eliminar_archivos[]`, con sus ids). Para
+     * reemplazar un archivo se quita el viejo y se agrega el nuevo en la misma
+     * petición. Si no se manda `texto`, se queda igual; si se manda vacío, se
+     * borra. Al final debe quedar texto o al menos un archivo, y no más de 5
+     * archivos. La fecha de entrega se actualiza con el reloj del servidor.
+     *
+     * Se envía como `multipart/form-data` con **POST** y el campo
+     * `_method=PUT`, porque PHP solo lee archivos enviados por POST.
+     */
+    public function update(ModificarEntregaRequest $request, Actividad $tarea): JsonResponse
+    {
+        $entrega = $this->entregaDelAlumno($tarea, $request->user());
+        $entrega->load('archivos');
+
+        // Los archivos a quitar deben ser de esta entrega.
+        $idsAEliminar = $request->input('eliminar_archivos', []);
+        $archivosAEliminar = [];
+
+        foreach ($idsAEliminar as $id) {
+            $archivo = $entrega->archivos->firstWhere('id', (int) $id);
+
+            if ($archivo === null) {
+                throw ValidationException::withMessages([
+                    'eliminar_archivos' => 'Uno de los archivos a eliminar no pertenece a tu entrega.',
+                ]);
+            }
+
+            $archivosAEliminar[] = $archivo;
+        }
+
+        $archivosNuevos = $request->file('archivos', []);
+
+        // * Se cuentan los que se quedan más los nuevos: el máximo es por entrega.
+        $totalArchivos = $entrega->archivos->count() - count($archivosAEliminar) + count($archivosNuevos);
+
+        if ($totalArchivos > Entrega::MAX_ARCHIVOS) {
+            throw ValidationException::withMessages([
+                'archivos' => 'Tu entrega puede tener como máximo '.Entrega::MAX_ARCHIVOS.' archivos.',
+            ]);
+        }
+
+        // Si no mandó el texto, se conserva el que ya tenía.
+        $texto = $entrega->texto;
+
+        if ($request->has('texto')) {
+            $texto = $request->texto;
+        }
+
+        // * Igual que al entregar: debe quedar texto, al menos un archivo, o ambos.
+        if (blank($texto) && $totalArchivos === 0) {
+            throw ValidationException::withMessages([
+                'texto' => 'La entrega debe incluir texto, al menos un archivo, o ambos.',
+            ]);
+        }
+
+        $archivosGuardados = $this->guardarArchivos($archivosNuevos, $tarea);
+
+        try {
+            DB::transaction(function () use ($entrega, $texto, $archivosAEliminar, $archivosGuardados) {
+                $entrega->update([
+                    'texto' => $texto,
+                    // * Solo se conserva la última versión: cuenta la hora del último cambio.
+                    'entregada_en' => now(),
+                ]);
+
+                foreach ($archivosAEliminar as $archivo) {
+                    $archivo->delete();
+                }
+
+                foreach ($archivosGuardados as $datosArchivo) {
+                    $entrega->archivos()->create($datosArchivo);
+                }
+            });
+        } catch (Throwable $error) {
+            // Si no se pudo guardar, se borran los archivos nuevos y la entrega queda como estaba.
+            Entrega::borrarDelDisco($this->rutasDe($archivosGuardados));
+
+            throw $error;
+        }
+
+        // * Ya guardado el cambio, se borran del disco los archivos que quitó.
+        $rutasAEliminar = [];
+
+        foreach ($archivosAEliminar as $archivo) {
+            $rutasAEliminar[] = $archivo->ruta;
+        }
+
+        Entrega::borrarDelDisco($rutasAEliminar);
+
+        $entrega->load('archivos');
+
+        return response()->json([
+            'message' => 'Entrega modificada.',
+            'entrega' => new EntregaResource($entrega),
+        ]);
+    }
+
+    /**
+     * Retirar mi entrega
+     *
+     * Borra la entrega del alumno y sus archivos. La tarea vuelve a quedar
+     * pendiente y la puede entregar de nuevo.
+     */
+    public function destroy(RetirarEntregaRequest $request, Actividad $tarea): JsonResponse
+    {
+        $entrega = $this->entregaDelAlumno($tarea, $request->user());
+
+        $rutas = [];
+
+        foreach ($entrega->archivos as $archivo) {
+            $rutas[] = $archivo->ruta;
+        }
+
+        // * Primero el registro: si borrar un archivo falla, solo queda un archivo suelto que nadie ve.
+        // Las filas de sus archivos se borran solas con la entrega.
+        $entrega->delete();
+        Entrega::borrarDelDisco($rutas);
+
+        return response()->json([
+            'message' => 'Entrega retirada. La tarea vuelve a estar pendiente.',
+        ]);
+    }
+
+    /**
+     * Busca la entrega del alumno en la tarea; si no ha entregado, responde 404.
+     */
+    private function entregaDelAlumno(Actividad $tarea, Usuario $alumno): Entrega
+    {
+        $entrega = Entrega::where('actividad_id', $tarea->id)
+            ->where('alumno_id', $alumno->id)
+            ->first();
+
+        if ($entrega === null) {
+            abort(404, 'Todavía no has entregado esta tarea.');
+        }
+
+        return $entrega;
+    }
+
+    /**
+     * Guarda los archivos en el disco y devuelve sus datos para crear las filas.
+     *
+     * @param  array<int, UploadedFile>  $archivos
+     * @return array<int, array<string, mixed>>
+     */
+    private function guardarArchivos(array $archivos, Actividad $tarea): array
+    {
+        $archivosGuardados = [];
+
+        foreach ($archivos as $archivo) {
+            $archivosGuardados[] = [
+                // * store() le pone un nombre aleatorio: así no se pisan dos archivos con el mismo nombre.
+                'ruta' => $archivo->store('entregas/tarea_'.$tarea->id, Entrega::DISCO),
+                'nombre_original' => $archivo->getClientOriginalName(),
+                // Se toma del contenido real, no de lo que dice el navegador.
+                'mime' => $archivo->getMimeType(),
+                'tamano' => $archivo->getSize(),
+            ];
+        }
+
+        return $archivosGuardados;
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $archivosGuardados
+     * @return array<int, string>
+     */
+    private function rutasDe(array $archivosGuardados): array
+    {
+        $rutas = [];
+
+        foreach ($archivosGuardados as $datosArchivo) {
+            $rutas[] = $datosArchivo['ruta'];
+        }
+
+        return $rutas;
     }
 }

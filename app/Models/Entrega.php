@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * La entrega de un alumno en una tarea, con su texto y sus archivos.
@@ -22,6 +23,20 @@ class Entrega extends Model
     public const MAX_ARCHIVOS = 5;
 
     public const MAX_CARACTERES_TEXTO = 10000;
+
+    /**
+     * Borra del disco los archivos de una entrega.
+     *
+     * Las filas de la base de datos no borran el archivo: hay que borrarlo aparte.
+     *
+     * @param  array<int, string>  $rutas
+     */
+    public static function borrarDelDisco(array $rutas): void
+    {
+        foreach ($rutas as $ruta) {
+            Storage::disk(self::DISCO)->delete($ruta);
+        }
+    }
 
     /**
      * Get the attributes that should be cast.
