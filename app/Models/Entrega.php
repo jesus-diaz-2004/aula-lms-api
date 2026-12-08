@@ -16,6 +16,13 @@ class Entrega extends Model
 {
     protected $table = 'entregas';
 
+    // Disco privado: los archivos solo se bajan por la API, con permiso.
+    public const DISCO = 'local';
+
+    public const MAX_ARCHIVOS = 5;
+
+    public const MAX_CARACTERES_TEXTO = 10000;
+
     /**
      * Get the attributes that should be cast.
      *

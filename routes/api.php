@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CursoAlumnoController;
 use App\Http\Controllers\Api\CursoContenidoController;
 use App\Http\Controllers\Api\CursoController;
+use App\Http\Controllers\Api\EntregaController;
 use App\Http\Controllers\Api\GrupoAlumnoController;
 use App\Http\Controllers\Api\GrupoController;
 use App\Http\Controllers\Api\ImportacionAlumnosGrupoController;
@@ -98,4 +99,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/tareas/{tarea}', [TareaController::class, 'update']);
     Route::patch('/tareas/{tarea}/estado', [TareaController::class, 'cambiarEstado']);
     Route::delete('/tareas/{tarea}', [TareaController::class, 'destroy']);
+
+    // La entrega del alumno que hace la petición (HU-29).
+    Route::post('/tareas/{tarea}/entrega', [EntregaController::class, 'store']);
 });
