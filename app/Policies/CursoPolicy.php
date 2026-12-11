@@ -111,6 +111,15 @@ class CursoPolicy
         return $this->esSuDocente($actor, $curso);
     }
 
+    /**
+     * Quién puede entregar las tareas de un curso, y modificar o retirar su
+     * entrega. Solo los alumnos activos de su grupo.
+     */
+    public function entregarTareas(Usuario $actor, Curso $curso): bool
+    {
+        return $this->esSuAlumno($actor, $curso);
+    }
+
     public function viewAny(Usuario $actor): bool
     {
         return $actor->rol === Rol::Administrador;

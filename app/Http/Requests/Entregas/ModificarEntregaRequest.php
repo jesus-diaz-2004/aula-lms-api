@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Entregas;
 
-use App\Enums\Rol;
 use App\Models\Entrega;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -11,8 +10,8 @@ class ModificarEntregaRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // TODO: HU-29 T4 revisar que el alumno sea del grupo y que la tarea esté publicada.
-        return $this->user()->rol === Rol::Alumno;
+        // Solo los alumnos activos del grupo del curso.
+        return $this->user()->can('entregarTareas', $this->route('tarea')->curso);
     }
 
     /**

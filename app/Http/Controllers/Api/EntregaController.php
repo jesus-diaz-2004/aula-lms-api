@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\EstadoActividad;
 use App\Enums\EstadoEntrega;
+use App\Enums\TipoActividad;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Entregas\ModificarEntregaRequest;
 use App\Http\Requests\Entregas\RegistrarEntregaRequest;
@@ -27,9 +29,14 @@ class EntregaController extends Controller
      * El alumno entrega la tarea con texto, archivos (hasta 5) o ambos. Se
      * envía como `multipart/form-data`. La fecha y hora se toman del reloj
      * del servidor. Si ya la entregó, responde 409: debe modificar su entrega.
+     *
+     * Después de la fecha límite, la entrega queda como tardía si la tarea
+     * acepta entregas tardías; si no las acepta, responde 422.
      */
     public function store(RegistrarEntregaRequest $request, Actividad $tarea): JsonResponse
     {
+        $this->revisarQueEstePublicada($tarea);
+
         $alumno = $request->user();
 
         $yaEntrego = Entrega::where('actividad_id', $tarea->id)
@@ -42,20 +49,33 @@ class EntregaController extends Controller
             ], 409);
         }
 
+        // * Se usa la misma hora para decidir si es tardía y para guardarla.
+        $ahora = now();
+        $estado = EstadoEntrega::Entregada;
+
+        if ($ahora->greaterThan($tarea->fecha_limite)) {
+            if (! $tarea->acepta_tardias) {
+                return response()->json([
+                    'message' => 'La fecha límite ya pasó y esta tarea no acepta entregas tardías.',
+                ], 422);
+            }
+
+            $estado = EstadoEntrega::Tardia;
+        }
+
         // Primero se guardan los archivos en el disco para tener sus rutas.
         $archivosGuardados = $this->guardarArchivos($request->file('archivos', []), $tarea);
 
         try {
             // La entrega y sus archivos se guardan juntos: o todo o nada.
-            $entrega = DB::transaction(function () use ($request, $tarea, $alumno, $archivosGuardados) {
+            $entrega = DB::transaction(function () use ($request, $tarea, $alumno, $estado, $ahora, $archivosGuardados) {
                 $entrega = Entrega::create([
                     'actividad_id' => $tarea->id,
                     'alumno_id' => $alumno->id,
                     'texto' => $request->texto,
-                    // TODO: HU-29 T4 marcarla como tardía si ya pasó la fecha límite.
-                    'estado' => EstadoEntrega::Entregada,
+                    'estado' => $estado,
                     // * Reloj del servidor: el alumno no puede mandar la fecha.
-                    'entregada_en' => now(),
+                    'entregada_en' => $ahora,
                 ]);
 
                 foreach ($archivosGuardados as $datosArchivo) {
@@ -94,6 +114,9 @@ class EntregaController extends Controller
      */
     public function update(ModificarEntregaRequest $request, Actividad $tarea): JsonResponse
     {
+        $this->revisarQueEstePublicada($tarea);
+
+        // TODO: HU-29 T6 bloquear el cambio por fecha límite o calificación y actualizar el estado.
         $entrega = $this->entregaDelAlumno($tarea, $request->user());
         $entrega->load('archivos');
 
@@ -188,6 +211,9 @@ class EntregaController extends Controller
      */
     public function destroy(RetirarEntregaRequest $request, Actividad $tarea): JsonResponse
     {
+        $this->revisarQueEstePublicada($tarea);
+
+        // TODO: HU-29 T6 bloquear el retiro por fecha límite o calificación.
         $entrega = $this->entregaDelAlumno($tarea, $request->user());
 
         $rutas = [];
@@ -204,6 +230,22 @@ class EntregaController extends Controller
         return response()->json([
             'message' => 'Entrega retirada. La tarea vuelve a estar pendiente.',
         ]);
+    }
+
+    /**
+     * Si la tarea no está publicada, responde 404: al alumno se le contesta
+     * igual que si no existiera.
+     */
+    private function revisarQueEstePublicada(Actividad $tarea): void
+    {
+        // Los exámenes están en la misma tabla, pero no se entregan por aquí.
+        if ($tarea->tipo !== TipoActividad::Tarea) {
+            abort(404);
+        }
+
+        if ($tarea->estado !== EstadoActividad::Publicada) {
+            abort(404);
+        }
     }
 
     /**
