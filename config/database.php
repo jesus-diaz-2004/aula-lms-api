@@ -97,6 +97,8 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // * Igual que la zona de la aplicación: si no, las fechas se guardan con 7 horas de diferencia.
+            'timezone' => env('APP_TIMEZONE', 'America/Mazatlan'),
         ],
 
         'sqlsrv' => [

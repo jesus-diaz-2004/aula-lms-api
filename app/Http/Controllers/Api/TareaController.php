@@ -15,6 +15,7 @@ use App\Models\Curso;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
@@ -106,7 +107,7 @@ class TareaController extends Controller
             'instrucciones' => $request->instrucciones,
             'rubro_id' => $request->rubro_id,
             'puntaje_maximo' => $request->puntaje_maximo,
-            'fecha_limite' => $request->fecha_limite,
+            'fecha_limite' => $this->enHoraLocal($request->fecha_limite),
             'acepta_tardias' => $request->boolean('acepta_tardias'),
         ]);
 
@@ -147,7 +148,7 @@ class TareaController extends Controller
             'instrucciones' => $request->instrucciones,
             'rubro_id' => $request->rubro_id,
             'puntaje_maximo' => $request->puntaje_maximo,
-            'fecha_limite' => $request->fecha_limite,
+            'fecha_limite' => $this->enHoraLocal($request->fecha_limite),
             'acepta_tardias' => $request->boolean('acepta_tardias'),
         ]);
 
@@ -207,5 +208,14 @@ class TareaController extends Controller
         return response()->json([
             'message' => 'Tarea eliminada.',
         ]);
+    }
+
+    /**
+     * Pasa la fecha a la zona de la aplicación antes de guardarla.
+     */
+    private function enHoraLocal(string $fecha): Carbon
+    {
+        // ! Laravel guarda la hora sin su zona: una fecha en UTC quedaría con 7 horas de más.
+        return Carbon::parse($fecha)->setTimezone(config('app.timezone'));
     }
 }
