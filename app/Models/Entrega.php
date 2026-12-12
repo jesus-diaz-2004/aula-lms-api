@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -40,12 +41,11 @@ class Entrega extends Model
 
     /**
      * Dice si el docente ya calificó la entrega. Una entrega así no se puede
-     * modificar ni retirar.
+     * modificar ni retirar, aunque la calificación siga en borrador.
      */
     public function estaCalificada(): bool
     {
-        // TODO: HU-31 revisar si la entrega tiene calificación.
-        return false;
+        return $this->calificacion !== null;
     }
 
     /**
@@ -75,6 +75,14 @@ class Entrega extends Model
     public function alumno(): BelongsTo
     {
         return $this->belongsTo(Usuario::class, 'alumno_id');
+    }
+
+    /**
+     * @return HasOne<Calificacion, $this>
+     */
+    public function calificacion(): HasOne
+    {
+        return $this->hasOne(Calificacion::class);
     }
 
     /**

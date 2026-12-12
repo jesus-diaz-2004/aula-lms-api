@@ -51,8 +51,9 @@ class TareaEntregaController extends Controller
             ->orderBy('grupo_alumnos.id')
             ->get();
 
-        // Todas las entregas en una sola consulta, para buscarlas por alumno.
-        $entregas = $tarea->entregas()->get()->keyBy('alumno_id');
+        // Todas las entregas juntas, para buscarlas por alumno. Su calificación se
+        // carga de una vez para no consultarla alumno por alumno.
+        $entregas = $tarea->entregas()->with('calificacion')->get()->keyBy('alumno_id');
 
         $alumnos = [];
         $entregaron = 0;

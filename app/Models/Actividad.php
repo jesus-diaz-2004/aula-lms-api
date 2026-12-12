@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\EstadoActividad;
+use App\Enums\EstadoCalificacion;
 use App\Enums\TipoActividad;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -103,7 +104,16 @@ class Actividad extends Model
      */
     public function tieneCalificacionesPublicadas(): bool
     {
-        // TODO: HU-31 revisar si la actividad tiene calificaciones publicadas.
-        return false;
+        return $this->calificaciones()
+            ->where('estado', EstadoCalificacion::Publicada)
+            ->exists();
+    }
+
+    /**
+     * @return HasMany<Calificacion, $this>
+     */
+    public function calificaciones(): HasMany
+    {
+        return $this->hasMany(Calificacion::class);
     }
 }
