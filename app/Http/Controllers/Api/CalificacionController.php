@@ -2,16 +2,19 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\EstadoCalificacion;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Calificaciones\GuardarCalificacionRequest;
 use App\Http\Resources\CalificacionResource;
 use App\Models\Actividad;
+use App\Models\Bitacora;
 use App\Models\Calificacion;
 use App\Models\Entrega;
 use App\Models\GrupoAlumno;
 use App\Models\Usuario;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 
 #[Group('Evaluación', weight: 8)]
 class CalificacionController extends Controller
@@ -24,6 +27,9 @@ class CalificacionController extends Controller
      * ya tenía calificación, se cambia. También se puede calificar a quien no
      * entregó. Solo lo hace el docente del curso. Si el alumno no está activo
      * en el grupo, responde 404.
+     *
+     * Si la calificación ya estaba publicada, el cambio se aplica de inmediato
+     * y queda en la bitácora.
      */
     public function update(GuardarCalificacionRequest $request, Actividad $actividad, Usuario $alumno): JsonResponse
     {
@@ -41,21 +47,59 @@ class CalificacionController extends Controller
             ->where('alumno_id', $alumno->id)
             ->value('id');
 
-        // TODO: HU-31 T4 registrar en la bitácora si la calificación ya estaba publicada.
-        // * El estado no se toca: una calificación publicada sigue publicada.
-        $calificacion = Calificacion::updateOrCreate([
-            'actividad_id' => $actividad->id,
-            'alumno_id' => $alumno->id,
-        ], [
-            'entrega_id' => $entregaId,
-            'puntaje' => $request->puntaje,
-            'comentarios' => $request->comentarios,
-            'calificada_por' => $request->user()->id,
-        ]);
+        // * El cambio y su registro en la bitácora se guardan juntos: o los dos o ninguno.
+        $calificacion = DB::transaction(function () use ($request, $actividad, $alumno, $entregaId) {
+            // lockForUpdate hace esperar a otro cambio de la misma calificación,
+            // para que la bitácora guarde el valor anterior correcto.
+            $anterior = Calificacion::where('actividad_id', $actividad->id)
+                ->where('alumno_id', $alumno->id)
+                ->lockForUpdate()
+                ->first();
+
+            // * El estado no se toca: una calificación publicada sigue publicada.
+            $calificacion = Calificacion::updateOrCreate([
+                'actividad_id' => $actividad->id,
+                'alumno_id' => $alumno->id,
+            ], [
+                'entrega_id' => $entregaId,
+                'puntaje' => $request->puntaje,
+                'comentarios' => $request->comentarios,
+                'calificada_por' => $request->user()->id,
+            ]);
+
+            // Los borradores no se registran: el alumno todavía no los ve.
+            if ($anterior !== null && $anterior->estado === EstadoCalificacion::Publicada) {
+                $this->registrarCambio($request->user(), $anterior, $calificacion);
+            }
+
+            return $calificacion;
+        });
 
         return response()->json([
             'message' => 'Calificación guardada.',
             'calificacion' => new CalificacionResource($calificacion),
         ]);
+    }
+
+    /**
+     * Guarda en la bitácora el puntaje y los comentarios de antes y después.
+     */
+    private function registrarCambio(Usuario $docente, Calificacion $anterior, Calificacion $nueva): void
+    {
+        $antes = [
+            'puntaje' => $anterior->puntaje,
+            'comentarios' => $anterior->comentarios,
+        ];
+        $despues = [
+            'puntaje' => $nueva->puntaje,
+            'comentarios' => $nueva->comentarios,
+        ];
+
+        // Si guardó lo mismo que ya había, no hay nada que registrar.
+        if ($antes === $despues) {
+            return;
+        }
+
+        Bitacora::registrarCalificacion($docente, Bitacora::CALIFICACION_MODIFICADA, $nueva, $antes, $despues);
     }
 }
