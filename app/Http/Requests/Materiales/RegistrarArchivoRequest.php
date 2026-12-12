@@ -47,7 +47,7 @@ class RegistrarArchivoRequest extends FormRequest
     }
 
     /**
-     * Reglas del archivo. Las reutiliza el reemplazo de archivos.
+     * Reglas del archivo. Las reutilizan el reemplazo de archivos y las entregas.
      *
      * @return array<int, string>
      */
@@ -78,20 +78,21 @@ class RegistrarArchivoRequest extends FormRequest
     }
 
     /**
-     * Mensajes del archivo. Los reutiliza el reemplazo de archivos.
+     * Mensajes del archivo. Los reutilizan el reemplazo de archivos y las entregas.
      *
+     * @param  string  $campo  Nombre del campo; para una lista de archivos, "archivos.*".
      * @return array<string, string>
      */
-    public static function mensajesArchivo(): array
+    public static function mensajesArchivo(string $campo = 'archivo'): array
     {
         return [
-            'archivo.required' => 'El archivo es obligatorio.',
-            'archivo.file' => 'No se recibió un archivo válido.',
+            $campo.'.required' => 'El archivo es obligatorio.',
+            $campo.'.file' => 'No se recibió un archivo válido.',
             // Sale cuando el archivo ni siquiera llegó completo, casi siempre por pesar demasiado.
-            'archivo.uploaded' => 'No se pudo subir el archivo. Revisa que no pese más de 20 MB.',
-            'archivo.max' => 'El archivo no puede pesar más de 20 MB.',
-            'archivo.extensions' => 'Tipo de archivo no permitido. Se aceptan: '.implode(', ', self::EXTENSIONES_PERMITIDAS).'.',
-            'archivo.mimes' => 'El contenido del archivo no corresponde a un tipo permitido.',
+            $campo.'.uploaded' => 'No se pudo subir el archivo. Revisa que no pese más de 20 MB.',
+            $campo.'.max' => 'El archivo no puede pesar más de 20 MB.',
+            $campo.'.extensions' => 'Tipo de archivo no permitido. Se aceptan: '.implode(', ', self::EXTENSIONES_PERMITIDAS).'.',
+            $campo.'.mimes' => 'El contenido del archivo no corresponde a un tipo permitido.',
         ];
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Entregas;
 
+use App\Http\Requests\Materiales\RegistrarArchivoRequest;
 use App\Models\Entrega;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -24,8 +25,8 @@ class ModificarEntregaRequest extends FormRequest
             'texto' => ['nullable', 'string', 'max:'.Entrega::MAX_CARACTERES_TEXTO],
             // Archivos nuevos que se agregan a la entrega.
             'archivos' => ['nullable', 'array', 'max:'.Entrega::MAX_ARCHIVOS],
-            // TODO: HU-29 T5 usar las reglas de tipo y tamaño de los materiales.
-            'archivos.*' => ['file'],
+            // * Las mismas reglas de tipo y tamaño (20 MB) que los materiales del curso.
+            'archivos.*' => RegistrarArchivoRequest::reglasArchivo(),
             // Ids de los archivos de la entrega que se quitan.
             'eliminar_archivos' => ['nullable', 'array'],
             'eliminar_archivos.*' => ['integer', 'distinct'],
@@ -42,10 +43,9 @@ class ModificarEntregaRequest extends FormRequest
             'texto.max' => 'El texto de la entrega es demasiado largo.',
             'archivos.array' => 'Los archivos deben enviarse como una lista.',
             'archivos.max' => 'Puedes adjuntar como máximo '.Entrega::MAX_ARCHIVOS.' archivos.',
-            'archivos.*.file' => 'No se recibió un archivo válido.',
             'eliminar_archivos.array' => 'Los archivos a eliminar deben enviarse como una lista.',
             'eliminar_archivos.*.integer' => 'Cada archivo a eliminar debe indicarse con su id.',
             'eliminar_archivos.*.distinct' => 'Un archivo a eliminar está repetido.',
-        ];
+        ] + RegistrarArchivoRequest::mensajesArchivo('archivos.*');
     }
 }
