@@ -39,6 +39,16 @@ class Entrega extends Model
     }
 
     /**
+     * Dice si el docente ya calificó la entrega. Una entrega así no se puede
+     * modificar ni retirar.
+     */
+    public function estaCalificada(): bool
+    {
+        // TODO: HU-31 revisar si la entrega tiene calificación.
+        return false;
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

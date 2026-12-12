@@ -16,6 +16,7 @@ use App\Models\Usuario;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -51,17 +52,7 @@ class EntregaController extends Controller
 
         // * Se usa la misma hora para decidir si es tardía y para guardarla.
         $ahora = now();
-        $estado = EstadoEntrega::Entregada;
-
-        if ($ahora->greaterThan($tarea->fecha_limite)) {
-            if (! $tarea->acepta_tardias) {
-                return response()->json([
-                    'message' => 'La fecha límite ya pasó y esta tarea no acepta entregas tardías.',
-                ], 422);
-            }
-
-            $estado = EstadoEntrega::Tardia;
-        }
+        $estado = $this->estadoSegunLaFecha($tarea, $ahora);
 
         // Primero se guardan los archivos en el disco para tener sus rutas.
         $archivosGuardados = $this->guardarArchivos($request->file('archivos', []), $tarea);
@@ -109,6 +100,10 @@ class EntregaController extends Controller
      * borra. Al final debe quedar texto o al menos un archivo, y no más de 5
      * archivos. La fecha de entrega se actualiza con el reloj del servidor.
      *
+     * Después de la fecha límite solo se puede si la tarea acepta entregas
+     * tardías, y la entrega pasa a ser tardía; si no las acepta, responde 422.
+     * Si la entrega ya está calificada, responde 409.
+     *
      * Se envía como `multipart/form-data` con **POST** y el campo
      * `_method=PUT`, porque PHP solo lee archivos enviados por POST.
      */
@@ -116,8 +111,13 @@ class EntregaController extends Controller
     {
         $this->revisarQueEstePublicada($tarea);
 
-        // TODO: HU-29 T6 bloquear el cambio por fecha límite o calificación y actualizar el estado.
         $entrega = $this->entregaDelAlumno($tarea, $request->user());
+        $this->revisarQueNoEsteCalificada($entrega);
+
+        // * Cuenta la hora del último cambio: si cambia su entrega tarde, pasa a ser tardía.
+        $ahora = now();
+        $estado = $this->estadoSegunLaFecha($tarea, $ahora);
+
         $entrega->load('archivos');
 
         // Los archivos a quitar deben ser de esta entrega.
@@ -164,11 +164,11 @@ class EntregaController extends Controller
         $archivosGuardados = $this->guardarArchivos($archivosNuevos, $tarea);
 
         try {
-            DB::transaction(function () use ($entrega, $texto, $archivosAEliminar, $archivosGuardados) {
+            DB::transaction(function () use ($entrega, $texto, $estado, $ahora, $archivosAEliminar, $archivosGuardados) {
                 $entrega->update([
                     'texto' => $texto,
-                    // * Solo se conserva la última versión: cuenta la hora del último cambio.
-                    'entregada_en' => now(),
+                    'estado' => $estado,
+                    'entregada_en' => $ahora,
                 ]);
 
                 foreach ($archivosAEliminar as $archivo) {
@@ -208,13 +208,18 @@ class EntregaController extends Controller
      *
      * Borra la entrega del alumno y sus archivos. La tarea vuelve a quedar
      * pendiente y la puede entregar de nuevo.
+     *
+     * Después de la fecha límite solo se puede si la tarea acepta entregas
+     * tardías; si no, responde 422. Si ya está calificada, responde 409.
      */
     public function destroy(RetirarEntregaRequest $request, Actividad $tarea): JsonResponse
     {
         $this->revisarQueEstePublicada($tarea);
 
-        // TODO: HU-29 T6 bloquear el retiro por fecha límite o calificación.
         $entrega = $this->entregaDelAlumno($tarea, $request->user());
+        $this->revisarQueNoEsteCalificada($entrega);
+        // Aquí solo importa que la tarea siga abierta; el estado no se usa.
+        $this->estadoSegunLaFecha($tarea, now());
 
         $rutas = [];
 
@@ -245,6 +250,33 @@ class EntregaController extends Controller
 
         if ($tarea->estado !== EstadoActividad::Publicada) {
             abort(404);
+        }
+    }
+
+    /**
+     * Dice si lo que se entrega a esa hora es a tiempo o tardío. Si la tarea ya
+     * cerró, responde 422.
+     */
+    private function estadoSegunLaFecha(Actividad $tarea, Carbon $ahora): EstadoEntrega
+    {
+        if ($ahora->lessThanOrEqualTo($tarea->fecha_limite)) {
+            return EstadoEntrega::Entregada;
+        }
+
+        if (! $tarea->acepta_tardias) {
+            abort(422, 'La fecha límite ya pasó y esta tarea no acepta entregas tardías.');
+        }
+
+        return EstadoEntrega::Tardia;
+    }
+
+    /**
+     * Si el docente ya calificó la entrega, responde 409.
+     */
+    private function revisarQueNoEsteCalificada(Entrega $entrega): void
+    {
+        if ($entrega->estaCalificada()) {
+            abort(409, 'Tu entrega ya está calificada: no la puedes modificar ni retirar.');
         }
     }
 
