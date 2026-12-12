@@ -15,15 +15,36 @@ use App\Models\Entrega;
 use App\Models\Usuario;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
 #[Group('Evaluación', weight: 8)]
 class EntregaController extends Controller
 {
+    /**
+     * Ver mi entrega
+     *
+     * Devuelve la entrega del alumno que hace la petición, con su texto y los
+     * datos de sus archivos. Si todavía no ha entregado, responde 404.
+     */
+    public function show(Request $request, Actividad $tarea): JsonResponse
+    {
+        Gate::authorize('entregarTareas', $tarea->curso);
+        $this->revisarQueEstePublicada($tarea);
+
+        $entrega = $this->entregaDelAlumno($tarea, $request->user());
+        $entrega->load('archivos');
+
+        return response()->json([
+            'data' => new EntregaResource($entrega),
+        ]);
+    }
+
     /**
      * Entregar una tarea
      *
@@ -290,7 +311,10 @@ class EntregaController extends Controller
             ->first();
 
         if ($entrega === null) {
-            abort(404, 'Todavía no has entregado esta tarea.');
+            // * Se manda la respuesta completa: con abort(404, texto) saldría el mensaje general de la API.
+            abort(response()->json([
+                'message' => 'Todavía no has entregado esta tarea.',
+            ], 404));
         }
 
         return $entrega;

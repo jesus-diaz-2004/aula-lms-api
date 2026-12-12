@@ -103,8 +103,10 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Las entregas de todo el grupo, para el docente.
     Route::get('/tareas/{tarea}/entregas', [TareaEntregaController::class, 'index']);
+    Route::get('/entregas/{entrega}', [TareaEntregaController::class, 'show']);
 
     // La entrega del alumno que hace la petición (HU-29).
+    Route::get('/tareas/{tarea}/entrega', [EntregaController::class, 'show']);
     Route::post('/tareas/{tarea}/entrega', [EntregaController::class, 'store']);
     // * Para mandar archivos se usa POST con _method=PUT: PHP solo lee archivos enviados por POST.
     Route::put('/tareas/{tarea}/entrega', [EntregaController::class, 'update']);

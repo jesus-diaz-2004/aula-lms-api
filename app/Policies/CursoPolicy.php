@@ -120,7 +120,7 @@ class CursoPolicy
     }
 
     /**
-     * Quién puede entregar las tareas de un curso, y modificar o retirar su
+     * Quién puede entregar las tareas de un curso, y ver, modificar o retirar su
      * entrega. Solo los alumnos activos de su grupo.
      */
     public function entregarTareas(Usuario $actor, Curso $curso): bool

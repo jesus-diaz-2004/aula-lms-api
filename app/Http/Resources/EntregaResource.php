@@ -19,6 +19,14 @@ class EntregaResource extends JsonResource
             'id' => $this->id,
             'actividad_id' => $this->actividad_id,
             'alumno_id' => $this->alumno_id,
+            // Solo sale cuando la consulta el docente.
+            'alumno' => $this->whenLoaded('alumno', function ($alumno) {
+                return [
+                    'id' => $alumno->id,
+                    'numero_cuenta' => $alumno->numero_cuenta,
+                    'nombre' => $alumno->nombre,
+                ];
+            }),
             'texto' => $this->texto,
             // entregada o tardia.
             'estado' => $this->estado,

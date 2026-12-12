@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Api;
 use App\Enums\TipoActividad;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Entregas\ConsultarEntregasRequest;
+use App\Http\Resources\EntregaResource;
 use App\Models\Actividad;
 use App\Models\Entrega;
 use App\Models\GrupoAlumno;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Gate;
 
 #[Group('Evaluación', weight: 8)]
 class TareaEntregaController extends Controller
@@ -99,6 +101,24 @@ class TareaEntregaController extends Controller
                 ],
                 'alumnos' => $alumnos,
             ],
+        ]);
+    }
+
+    /**
+     * Ver una entrega
+     *
+     * Devuelve el texto de la entrega, los datos de sus archivos y quién la
+     * hizo. El id sale en la lista de entregas de la tarea. Solo la ve el
+     * docente del curso; el alumno consulta la suya desde la tarea.
+     */
+    public function show(Entrega $entrega): JsonResponse
+    {
+        Gate::authorize('verEntregas', $entrega->actividad->curso);
+
+        $entrega->load(['alumno', 'archivos']);
+
+        return response()->json([
+            'data' => new EntregaResource($entrega),
         ]);
     }
 
