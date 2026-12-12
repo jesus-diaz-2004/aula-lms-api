@@ -20,8 +20,16 @@ class GuardarCalificacionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            // TODO: HU-31 T3 no pasar del puntaje máximo de la actividad ni de dos decimales.
-            'puntaje' => ['required', 'numeric', 'between:0,999.99'],
+            // * De 0 al puntaje máximo de la actividad, con hasta dos decimales.
+            // Con bail se detiene en el primer error y sale un solo mensaje.
+            'puntaje' => [
+                'bail',
+                'required',
+                'numeric',
+                'decimal:0,2',
+                'min:0',
+                'max:'.$this->route('actividad')->puntaje_maximo,
+            ],
             // * Es PUT: si no se mandan, los comentarios que había se borran.
             'comentarios' => ['nullable', 'string', 'max:'.self::MAX_CARACTERES_COMENTARIOS],
         ];
@@ -32,10 +40,15 @@ class GuardarCalificacionRequest extends FormRequest
      */
     public function messages(): array
     {
+        // Como número, para que diga 10 y no 10.00.
+        $maximo = (float) $this->route('actividad')->puntaje_maximo;
+
         return [
             'puntaje.required' => 'La calificación es obligatoria.',
             'puntaje.numeric' => 'La calificación debe ser un número.',
-            'puntaje.between' => 'La calificación está fuera del rango permitido.',
+            'puntaje.decimal' => 'La calificación puede tener hasta dos decimales.',
+            'puntaje.min' => 'La calificación no puede ser menor que 0.',
+            'puntaje.max' => "La calificación no puede ser mayor que {$maximo}, el puntaje máximo de la actividad.",
             'comentarios.string' => 'Los comentarios deben ser texto.',
             'comentarios.max' => 'Los comentarios son demasiado largos.',
         ];
