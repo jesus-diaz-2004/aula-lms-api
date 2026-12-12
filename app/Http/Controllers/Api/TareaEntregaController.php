@@ -7,8 +7,10 @@ use App\Enums\Rol;
 use App\Enums\TipoActividad;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Entregas\ConsultarEntregasRequest;
+use App\Http\Resources\CalificacionResource;
 use App\Http\Resources\EntregaResource;
 use App\Models\Actividad;
+use App\Models\Calificacion;
 use App\Models\Entrega;
 use App\Models\EntregaArchivo;
 use App\Models\GrupoAlumno;
@@ -27,10 +29,10 @@ class TareaEntregaController extends Controller
      * Listar las entregas de una tarea
      *
      * Devuelve a todos los alumnos activos del grupo, ordenados por nombre,
-     * con su estado: sin_entrega, entregada, tardia o calificada. Acepta en la
-     * URL: estado y buscar (parte del número de cuenta o del nombre). El
-     * resumen siempre cuenta al grupo completo, aunque se use un filtro. Solo
-     * la ve el docente del curso.
+     * con su estado: sin_entrega, entregada, tardia o calificada, y su
+     * calificación aunque siga en borrador. Acepta en la URL: estado y buscar
+     * (parte del número de cuenta o del nombre). El resumen siempre cuenta al
+     * grupo completo, aunque se use un filtro. Solo la ve el docente del curso.
      */
     public function index(ConsultarEntregasRequest $request, Actividad $tarea): JsonResponse
     {
@@ -54,6 +56,8 @@ class TareaEntregaController extends Controller
         // Todas las entregas juntas, para buscarlas por alumno. Su calificación se
         // carga de una vez para no consultarla alumno por alumno.
         $entregas = $tarea->entregas()->with('calificacion')->get()->keyBy('alumno_id');
+        // Aparte, porque también hay calificaciones de alumnos que no entregaron.
+        $calificaciones = $tarea->calificaciones()->get()->keyBy('alumno_id');
 
         $alumnos = [];
         $entregaron = 0;
@@ -61,7 +65,8 @@ class TareaEntregaController extends Controller
 
         foreach ($miembros as $miembro) {
             $entrega = $entregas->get($miembro->alumno_id);
-            $estado = $this->estadoDe($entrega);
+            $calificacion = $calificaciones->get($miembro->alumno_id);
+            $estado = $this->estadoDe($entrega, $calificacion);
 
             // * Primero se cuenta y después se filtra: el resumen es de todo el grupo.
             if ($entrega !== null) {
@@ -88,11 +93,16 @@ class TareaEntregaController extends Controller
                 // Los dos van vacíos si el alumno no ha entregado.
                 'entrega_id' => null,
                 'entregada_en' => null,
+                'calificacion' => null,
             ];
 
             if ($entrega !== null) {
                 $fila['entrega_id'] = $entrega->id;
                 $fila['entregada_en'] = $entrega->entregada_en;
+            }
+
+            if ($calificacion !== null) {
+                $fila['calificacion'] = new CalificacionResource($calificacion);
             }
 
             $alumnos[] = $fila;
@@ -163,12 +173,17 @@ class TareaEntregaController extends Controller
     /**
      * Estado que ve el docente. Si ya calificó, importa más que si fue tardía.
      */
-    private function estadoDe(?Entrega $entrega): string
+    private function estadoDe(?Entrega $entrega, ?Calificacion $calificacion): string
     {
         if ($entrega === null) {
+            if ($calificacion !== null) {
+                return 'calificada';
+            }
+
             return 'sin_entrega';
         }
 
+        // * Si lo calificaron sin entrega y después entregó, esa entrega está por calificar.
         if ($entrega->estaCalificada()) {
             return 'calificada';
         }

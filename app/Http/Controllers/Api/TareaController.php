@@ -209,6 +209,13 @@ class TareaController extends Controller
             ], 409);
         }
 
+        // Puede haber calificaciones sin entregas: el docente también califica a quien no entregó.
+        if ($tarea->calificaciones()->exists()) {
+            return response()->json([
+                'message' => 'No se puede eliminar una tarea que ya tiene calificaciones.',
+            ], 409);
+        }
+
         $tarea->delete();
 
         return response()->json([

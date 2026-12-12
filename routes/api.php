@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AsistenciaCursoController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CalificacionController;
 use App\Http\Controllers\Api\CursoAlumnoController;
 use App\Http\Controllers\Api\CursoContenidoController;
 use App\Http\Controllers\Api\CursoController;
@@ -107,6 +108,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // * scopeBindings: el archivo debe ser de esa entrega; si no, responde 404.
     Route::get('/entregas/{entrega}/archivos/{archivo}', [TareaEntregaController::class, 'descargar'])
         ->scopeBindings();
+
+    // * Es por actividad y alumno, no por entrega: también se califica a quien no entregó.
+    Route::put('/actividades/{actividad}/calificaciones/{alumno}', [CalificacionController::class, 'update']);
 
     // La entrega del alumno que hace la petición (HU-29).
     Route::get('/tareas/{tarea}/entrega', [EntregaController::class, 'show']);

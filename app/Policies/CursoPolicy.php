@@ -120,6 +120,14 @@ class CursoPolicy
     }
 
     /**
+     * Quién puede calificar a los alumnos de un curso. Solo su docente.
+     */
+    public function calificar(Usuario $actor, Curso $curso): bool
+    {
+        return $this->esSuDocente($actor, $curso);
+    }
+
+    /**
      * Quién puede entregar las tareas de un curso, y ver, modificar o retirar su
      * entrega. Solo los alumnos activos de su grupo.
      */
