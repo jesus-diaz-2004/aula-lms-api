@@ -29,7 +29,8 @@ class TareaController extends Controller
      * más lejana. Con `filtro=proximas` solo salen las que todavía no vencen y
      * con `filtro=vencidas`, las que ya vencieron. El docente y el
      * administrador ven también los borradores (su `estado` lo indica); el
-     * alumno solo ve las tareas publicadas.
+     * alumno solo ve las tareas publicadas, y en cada una su propio estado en
+     * `mi_estado`: pendiente, entregada o tardia.
      */
     public function index(Request $request, Curso $curso): JsonResponse
     {
@@ -50,6 +51,11 @@ class TareaController extends Controller
         // ! El alumno nunca debe recibir un borrador. El docente y el administrador ven todo.
         if ($request->user()->rol === Rol::Alumno) {
             $consulta->where('estado', EstadoActividad::Publicada);
+
+            // ! Solo se carga la entrega de este alumno, nunca las de sus compañeros.
+            $consulta->with(['entregas' => function ($entregas) use ($request) {
+                $entregas->where('alumno_id', $request->user()->id);
+            }]);
         }
 
         if ($request->filtro === 'proximas') {

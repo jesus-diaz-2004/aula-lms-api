@@ -30,6 +30,17 @@ class TareaResource extends JsonResource
             'acepta_tardias' => $this->acepta_tardias,
             // borrador, programada o publicada.
             'estado' => $this->estado,
+            // Solo sale en el listado del alumno, que carga nada más su propia entrega.
+            'mi_estado' => $this->whenLoaded('entregas', function () {
+                $entrega = $this->entregas->first();
+
+                if ($entrega === null) {
+                    return 'pendiente';
+                }
+
+                // TODO: HU-32 devolver "calificada" solo si su calificación ya está publicada.
+                return $entrega->estado;
+            }),
         ];
     }
 }
