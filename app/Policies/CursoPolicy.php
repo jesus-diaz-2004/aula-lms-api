@@ -112,6 +112,14 @@ class CursoPolicy
     }
 
     /**
+     * Quién puede ver las entregas de todo el grupo. Solo el docente del curso.
+     */
+    public function verEntregas(Usuario $actor, Curso $curso): bool
+    {
+        return $this->esSuDocente($actor, $curso);
+    }
+
+    /**
      * Quién puede entregar las tareas de un curso, y modificar o retirar su
      * entrega. Solo los alumnos activos de su grupo.
      */

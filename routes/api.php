@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\SeccionController;
 use App\Http\Controllers\Api\SemestreController;
 use App\Http\Controllers\Api\SesionClaseController;
 use App\Http\Controllers\Api\TareaController;
+use App\Http\Controllers\Api\TareaEntregaController;
 use App\Http\Controllers\Api\UsuarioController;
 use Illuminate\Support\Facades\Route;
 
@@ -99,6 +100,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/tareas/{tarea}', [TareaController::class, 'update']);
     Route::patch('/tareas/{tarea}/estado', [TareaController::class, 'cambiarEstado']);
     Route::delete('/tareas/{tarea}', [TareaController::class, 'destroy']);
+
+    // Las entregas de todo el grupo, para el docente.
+    Route::get('/tareas/{tarea}/entregas', [TareaEntregaController::class, 'index']);
 
     // La entrega del alumno que hace la petición (HU-29).
     Route::post('/tareas/{tarea}/entrega', [EntregaController::class, 'store']);
