@@ -17,13 +17,13 @@ use App\Http\Resources\MaterialResource;
 use App\Models\Curso;
 use App\Models\Material;
 use App\Models\Seccion;
+use App\Services\TipoArchivo;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-use Symfony\Component\Mime\MimeTypes;
 use Throwable;
 
 #[Group('Contenido', weight: 6)]
@@ -290,7 +290,7 @@ class MaterialController extends Controller
         }
 
         return $disco->download($material->ruta, $material->nombre_original, [
-            'Content-Type' => $this->tipoPorNombre($material->nombre_original),
+            'Content-Type' => TipoArchivo::porNombre($material->nombre_original),
         ]);
     }
 
@@ -309,25 +309,6 @@ class MaterialController extends Controller
         return response()->json([
             'message' => 'Material eliminado.',
         ]);
-    }
-
-    /**
-     * Tipo del archivo según la extensión de su nombre original.
-     *
-     * No se usa el mime guardado: un .docx por dentro es un .zip y se
-     * descargaría como zip.
-     */
-    private function tipoPorNombre(string $nombre): string
-    {
-        $extension = strtolower(pathinfo($nombre, PATHINFO_EXTENSION));
-        $tipos = MimeTypes::getDefault()->getMimeTypes($extension);
-
-        // Si la extensión no se conoce, se manda como archivo genérico.
-        if (count($tipos) === 0) {
-            return 'application/octet-stream';
-        }
-
-        return $tipos[0];
     }
 
     /**

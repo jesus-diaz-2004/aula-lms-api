@@ -104,6 +104,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // Las entregas de todo el grupo, para el docente.
     Route::get('/tareas/{tarea}/entregas', [TareaEntregaController::class, 'index']);
     Route::get('/entregas/{entrega}', [TareaEntregaController::class, 'show']);
+    // * scopeBindings: el archivo debe ser de esa entrega; si no, responde 404.
+    Route::get('/entregas/{entrega}/archivos/{archivo}', [TareaEntregaController::class, 'descargar'])
+        ->scopeBindings();
 
     // La entrega del alumno que hace la petición (HU-29).
     Route::get('/tareas/{tarea}/entrega', [EntregaController::class, 'show']);

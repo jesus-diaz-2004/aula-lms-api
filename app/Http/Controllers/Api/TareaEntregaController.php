@@ -2,16 +2,23 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\EstadoActividad;
+use App\Enums\Rol;
 use App\Enums\TipoActividad;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Entregas\ConsultarEntregasRequest;
 use App\Http\Resources\EntregaResource;
 use App\Models\Actividad;
 use App\Models\Entrega;
+use App\Models\EntregaArchivo;
 use App\Models\GrupoAlumno;
+use App\Services\TipoArchivo;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 #[Group('Evaluación', weight: 8)]
 class TareaEntregaController extends Controller
@@ -119,6 +126,36 @@ class TareaEntregaController extends Controller
 
         return response()->json([
             'data' => new EntregaResource($entrega),
+        ]);
+    }
+
+    /**
+     * Descargar un archivo de una entrega
+     *
+     * Entrega el archivo con su nombre original. Lo pueden descargar el docente
+     * del curso y el alumno que hizo la entrega. Si el archivo no es de esa
+     * entrega, responde 404.
+     */
+    public function descargar(Request $request, Entrega $entrega, EntregaArchivo $archivo): StreamedResponse
+    {
+        // ! Los archivos no tienen URL pública: este permiso es lo único que los protege.
+        Gate::authorize('descargarArchivos', $entrega);
+
+        // * Si la tarea regresó a borrador, al alumno se le contesta igual que si no existiera.
+        $esAlumno = $request->user()->rol === Rol::Alumno;
+
+        if ($esAlumno && $entrega->actividad->estado !== EstadoActividad::Publicada) {
+            abort(404);
+        }
+
+        $disco = Storage::disk(Entrega::DISCO);
+
+        if (! $disco->exists($archivo->ruta)) {
+            abort(404);
+        }
+
+        return $disco->download($archivo->ruta, $archivo->nombre_original, [
+            'Content-Type' => TipoArchivo::porNombre($archivo->nombre_original),
         ]);
     }
 
