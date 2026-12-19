@@ -93,6 +93,10 @@ class CalificacionController extends Controller
      *
      * Si un borrador quedó por encima del puntaje máximo actual de la
      * actividad, no se publica: sigue en borrador hasta que se corrija.
+     *
+     * Responde con un resumen: cuántas se publicaron (`publicadas`), cuántas
+     * quedaron en borrador por el rango (`fuera_de_rango`) y cuántos alumnos
+     * activos del grupo todavía no tienen calificación (`sin_calificar`).
      */
     public function publicar(Request $request, Actividad $actividad): JsonResponse
     {
@@ -113,10 +117,17 @@ class CalificacionController extends Controller
                 'publicada_en' => now(),
             ]);
 
+        // * Sin calificar: alumnos activos del grupo que no tienen calificación, ni en borrador.
+        $sinCalificar = GrupoAlumno::activos()
+            ->where('grupo_id', $actividad->curso->grupo_id)
+            ->whereNotIn('alumno_id', $actividad->calificaciones()->select('alumno_id'))
+            ->count();
+
         return response()->json([
             'message' => 'Calificaciones publicadas.',
             'publicadas' => $publicadas,
             'fuera_de_rango' => $fueraDeRango,
+            'sin_calificar' => $sinCalificar,
         ]);
     }
 
