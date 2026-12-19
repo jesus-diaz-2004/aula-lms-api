@@ -139,24 +139,45 @@ class CalificacionController extends Controller
      * calificación en la actividad, responde 404.
      *
      * No se publica si la calificación quedó por encima del puntaje máximo
-     * actual de la actividad.
+     * actual de la actividad. Regresar a borrador una publicada queda en la
+     * bitácora.
      */
     public function cambiarEstado(CambiarEstadoCalificacionRequest $request, Actividad $actividad, Usuario $alumno): JsonResponse
     {
-        $calificacion = Calificacion::where('actividad_id', $actividad->id)
-            ->where('alumno_id', $alumno->id)
-            ->first();
-
-        if ($calificacion === null) {
-            abort(response()->json([
-                'message' => 'El alumno no tiene calificación en esta actividad.',
-            ], 404));
-        }
-
         $nuevoEstado = EstadoCalificacion::from($request->estado);
 
-        // * Si ya estaba en ese estado no se toca, así se conserva su fecha de publicación.
-        if ($calificacion->estado !== $nuevoEstado) {
+        // * El cambio y su registro en la bitácora se guardan juntos: o los dos o ninguno.
+        $calificacion = DB::transaction(function () use ($request, $actividad, $alumno, $nuevoEstado) {
+            // lockForUpdate hace esperar a otro cambio de la misma calificación,
+            // para que la bitácora guarde el estado anterior correcto.
+            $calificacion = Calificacion::where('actividad_id', $actividad->id)
+                ->where('alumno_id', $alumno->id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($calificacion === null) {
+                abort(response()->json([
+                    'message' => 'El alumno no tiene calificación en esta actividad.',
+                ], 404));
+            }
+
+            // * Si ya estaba en ese estado no se toca, así se conserva su fecha de publicación.
+            if ($calificacion->estado === $nuevoEstado) {
+                return $calificacion;
+            }
+
+            // Un borrador no tiene fecha de publicación.
+            $publicadaEnAntes = null;
+
+            if ($calificacion->publicada_en !== null) {
+                $publicadaEnAntes = $calificacion->publicada_en->toIso8601String();
+            }
+
+            $antes = [
+                'estado' => $calificacion->estado->value,
+                'publicada_en' => $publicadaEnAntes,
+            ];
+
             $calificacion->estado = $nuevoEstado;
 
             if ($nuevoEstado === EstadoCalificacion::Publicada) {
@@ -166,7 +187,25 @@ class CalificacionController extends Controller
             }
 
             $calificacion->save();
-        }
+
+            // * Solo se registra el regreso a borrador: el alumno deja de ver una calificación que ya vio.
+            if ($nuevoEstado === EstadoCalificacion::Borrador) {
+                $despues = [
+                    'estado' => $calificacion->estado->value,
+                    'publicada_en' => null,
+                ];
+
+                Bitacora::registrarCalificacion(
+                    $request->user(),
+                    Bitacora::CALIFICACION_REGRESADA_A_BORRADOR,
+                    $calificacion,
+                    $antes,
+                    $despues,
+                );
+            }
+
+            return $calificacion;
+        });
 
         return response()->json([
             'message' => 'Estado de la calificación actualizado.',

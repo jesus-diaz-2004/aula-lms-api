@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Enums\EstadoActividad;
+use App\Enums\EstadoCalificacion;
 use App\Enums\Rol;
 use App\Enums\TipoActividad;
 use App\Http\Controllers\Controller;
@@ -55,6 +56,12 @@ class TareaController extends Controller
             // ! Solo se carga la entrega de este alumno, nunca las de sus compañeros.
             $consulta->with(['entregas' => function ($entregas) use ($request) {
                 $entregas->where('alumno_id', $request->user()->id);
+            }]);
+
+            // ! Solo su propia calificación y solo si está publicada: un borrador nunca se deja ver.
+            $consulta->with(['calificaciones' => function ($calificaciones) use ($request) {
+                $calificaciones->where('alumno_id', $request->user()->id)
+                    ->where('estado', EstadoCalificacion::Publicada);
             }]);
         }
 

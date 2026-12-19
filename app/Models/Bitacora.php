@@ -28,6 +28,8 @@ class Bitacora extends Model
 
     public const CALIFICACION_MODIFICADA = 'calificacion.modificada';
 
+    public const CALIFICACION_REGRESADA_A_BORRADOR = 'calificacion.regresada_a_borrador';
+
     protected $table = 'bitacora';
 
     // Las entradas no se editan, así que no hay updated_at.
