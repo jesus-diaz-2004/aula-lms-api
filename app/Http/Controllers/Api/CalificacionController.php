@@ -14,7 +14,9 @@ use App\Models\GrupoAlumno;
 use App\Models\Usuario;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 #[Group('Evaluación', weight: 8)]
 class CalificacionController extends Controller
@@ -78,6 +80,42 @@ class CalificacionController extends Controller
         return response()->json([
             'message' => 'Calificación guardada.',
             'calificacion' => new CalificacionResource($calificacion),
+        ]);
+    }
+
+    /**
+     * Publicar las calificaciones de una actividad
+     *
+     * Publica de una vez todos los borradores de la actividad, para que los
+     * alumnos los vean al mismo tiempo. Las que ya estaban publicadas no
+     * cambian. Solo lo hace el docente del curso.
+     *
+     * Si un borrador quedó por encima del puntaje máximo actual de la
+     * actividad, no se publica: sigue en borrador hasta que se corrija.
+     */
+    public function publicar(Request $request, Actividad $actividad): JsonResponse
+    {
+        Gate::authorize('calificar', $actividad->curso);
+
+        // * Un borrador no bloquea el puntaje máximo: pudo bajar después de calificar.
+        $fueraDeRango = $actividad->calificaciones()
+            ->where('estado', EstadoCalificacion::Borrador)
+            ->where('puntaje', '>', $actividad->puntaje_maximo)
+            ->count();
+
+        // Se actualizan todas en una sola consulta; por eso se usa ->value.
+        $publicadas = $actividad->calificaciones()
+            ->where('estado', EstadoCalificacion::Borrador)
+            ->where('puntaje', '<=', $actividad->puntaje_maximo)
+            ->update([
+                'estado' => EstadoCalificacion::Publicada->value,
+                'publicada_en' => now(),
+            ]);
+
+        return response()->json([
+            'message' => 'Calificaciones publicadas.',
+            'publicadas' => $publicadas,
+            'fuera_de_rango' => $fueraDeRango,
         ]);
     }
 

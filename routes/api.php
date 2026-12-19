@@ -111,6 +111,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // * Es por actividad y alumno, no por entrega: también se califica a quien no entregó.
     Route::put('/actividades/{actividad}/calificaciones/{alumno}', [CalificacionController::class, 'update']);
+    Route::patch('/actividades/{actividad}/calificaciones/publicar', [CalificacionController::class, 'publicar']);
 
     // La entrega del alumno que hace la petición (HU-29).
     Route::get('/tareas/{tarea}/entrega', [EntregaController::class, 'show']);
