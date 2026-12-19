@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\EstadoCalificacion;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Calificaciones\CambiarEstadoCalificacionRequest;
 use App\Http\Requests\Calificaciones\GuardarCalificacionRequest;
 use App\Http\Resources\CalificacionResource;
 use App\Models\Actividad;
@@ -116,6 +117,49 @@ class CalificacionController extends Controller
             'message' => 'Calificaciones publicadas.',
             'publicadas' => $publicadas,
             'fuera_de_rango' => $fueraDeRango,
+        ]);
+    }
+
+    /**
+     * Publicar o regresar a borrador la calificación de un alumno
+     *
+     * Con `publicada`, el alumno ya puede ver su calificación. Con `borrador`,
+     * deja de verla. Solo lo hace el docente del curso. Si el alumno no tiene
+     * calificación en la actividad, responde 404.
+     *
+     * No se publica si la calificación quedó por encima del puntaje máximo
+     * actual de la actividad.
+     */
+    public function cambiarEstado(CambiarEstadoCalificacionRequest $request, Actividad $actividad, Usuario $alumno): JsonResponse
+    {
+        $calificacion = Calificacion::where('actividad_id', $actividad->id)
+            ->where('alumno_id', $alumno->id)
+            ->first();
+
+        if ($calificacion === null) {
+            abort(response()->json([
+                'message' => 'El alumno no tiene calificación en esta actividad.',
+            ], 404));
+        }
+
+        $nuevoEstado = EstadoCalificacion::from($request->estado);
+
+        // * Si ya estaba en ese estado no se toca, así se conserva su fecha de publicación.
+        if ($calificacion->estado !== $nuevoEstado) {
+            $calificacion->estado = $nuevoEstado;
+
+            if ($nuevoEstado === EstadoCalificacion::Publicada) {
+                $calificacion->publicada_en = now();
+            } else {
+                $calificacion->publicada_en = null;
+            }
+
+            $calificacion->save();
+        }
+
+        return response()->json([
+            'message' => 'Estado de la calificación actualizado.',
+            'calificacion' => new CalificacionResource($calificacion),
         ]);
     }
 
