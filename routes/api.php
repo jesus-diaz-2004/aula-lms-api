@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\MaterialController;
 use App\Http\Controllers\Api\MiAsistenciaController;
 use App\Http\Controllers\Api\MiCalificacionController;
 use App\Http\Controllers\Api\MisCursosController;
+use App\Http\Controllers\Api\MisPendientesController;
 use App\Http\Controllers\Api\RubroController;
 use App\Http\Controllers\Api\SeccionController;
 use App\Http\Controllers\Api\SemestreController;
@@ -102,6 +103,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/tareas/{tarea}', [TareaController::class, 'update']);
     Route::patch('/tareas/{tarea}/estado', [TareaController::class, 'cambiarEstado']);
     Route::delete('/tareas/{tarea}', [TareaController::class, 'destroy']);
+    Route::get('/mis-pendientes', [MisPendientesController::class, 'index']);
 
     // Las entregas de todo el grupo, para el docente.
     Route::get('/tareas/{tarea}/entregas', [TareaEntregaController::class, 'index']);

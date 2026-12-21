@@ -41,6 +41,14 @@ class CursoPolicy
     }
 
     /**
+     * "Mis pendientes" es solo para alumnos: son las tareas que deben entregar.
+     */
+    public function verMisPendientes(Usuario $actor): bool
+    {
+        return $actor->rol === Rol::Alumno;
+    }
+
+    /**
      * Quién puede ver la lista de alumnos de un curso. El alumno no.
      */
     public function verAlumnos(Usuario $actor, Curso $curso): bool
