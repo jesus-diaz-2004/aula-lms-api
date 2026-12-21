@@ -52,23 +52,31 @@ class ExamenController extends Controller
     /**
      * Editar un examen
      *
-     * Cambia todos los datos del examen. Si ya tiene calificaciones publicadas,
-     * responde 409 al intentar cambiar el rubro o el puntaje máximo, y no
-     * cambia nada.
+     * Cambia todos los datos del examen. Si algún alumno ya lo empezó, responde
+     * 409 al intentar cambiar el rubro, el puntaje máximo o la duración. Si ya
+     * tiene calificaciones publicadas, tampoco se pueden cambiar el rubro ni el
+     * puntaje. En los dos casos no cambia nada.
      */
     public function update(ActualizarExamenRequest $request, Actividad $examen): JsonResponse
     {
-        // ! Cambiar el rubro o el puntaje alteraría las notas que los alumnos ya ven.
-        if ($examen->tieneCalificacionesPublicadas()) {
-            $cambiaRubro = (int) $request->rubro_id !== $examen->rubro_id;
-            // * Se comparan como números: "10" y "10.00" son el mismo puntaje.
-            $cambiaPuntaje = (float) $request->puntaje_maximo !== (float) $examen->puntaje_maximo;
+        $cambiaRubro = (int) $request->rubro_id !== $examen->rubro_id;
+        // * Se comparan como números: "10" y "10.00" son el mismo puntaje.
+        $cambiaPuntaje = (float) $request->puntaje_maximo !== (float) $examen->puntaje_maximo;
+        $cambiaDuracion = (int) $request->duracion_minutos !== $examen->duracion_minutos;
 
-            if ($cambiaRubro || $cambiaPuntaje) {
-                return response()->json([
-                    'message' => 'El examen ya tiene calificaciones publicadas: no se puede cambiar su rubro ni su puntaje máximo.',
-                ], 409);
-            }
+        // ! Todos los alumnos deben presentar el examen con las mismas condiciones.
+        if (($cambiaRubro || $cambiaPuntaje || $cambiaDuracion) && $examen->tieneIntentos()) {
+            return response()->json([
+                'message' => 'Algún alumno ya empezó el examen: no se puede cambiar su rubro, su puntaje máximo ni su duración.',
+            ], 409);
+        }
+
+        // ! Cambiar el rubro o el puntaje alteraría las notas que los alumnos ya ven.
+        // Puede haber notas sin intentos: el docente también califica a quien no lo presentó.
+        if (($cambiaRubro || $cambiaPuntaje) && $examen->tieneCalificacionesPublicadas()) {
+            return response()->json([
+                'message' => 'El examen ya tiene calificaciones publicadas: no se puede cambiar su rubro ni su puntaje máximo.',
+            ], 409);
         }
 
         $examen->update([
@@ -93,15 +101,22 @@ class ExamenController extends Controller
     /**
      * Eliminar un examen
      *
-     * Borra el examen del curso. Si ya tiene calificaciones, responde 409 y no
-     * borra nada.
+     * Borra el examen del curso. Si algún alumno ya lo empezó o ya tiene
+     * calificaciones, responde 409 y no borra nada.
      */
     public function destroy(Actividad $examen): JsonResponse
     {
-        // El permiso va primero, para no decirle a cualquiera si el examen tiene calificaciones.
+        // El permiso va primero, para no decirle a cualquiera si el examen tiene intentos.
         Gate::authorize('gestionarExamenes', $examen->curso);
 
-        // ! Sin esta revisión, se perderían las calificaciones de los alumnos.
+        // ! Sin esta revisión, se perdería lo que contestaron los alumnos.
+        if ($examen->tieneIntentos()) {
+            return response()->json([
+                'message' => 'No se puede eliminar un examen que algún alumno ya empezó.',
+            ], 409);
+        }
+
+        // Puede haber calificaciones sin intentos.
         if ($examen->calificaciones()->exists()) {
             return response()->json([
                 'message' => 'No se puede eliminar un examen que ya tiene calificaciones.',

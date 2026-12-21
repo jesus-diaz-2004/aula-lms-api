@@ -103,6 +103,25 @@ class Actividad extends Model
     }
 
     /**
+     * Dice si algún alumno ya empezó el examen. A un examen así no se le puede
+     * cambiar el rubro, el puntaje ni la duración, y tampoco se puede eliminar.
+     */
+    public function tieneIntentos(): bool
+    {
+        return $this->intentos()->exists();
+    }
+
+    /**
+     * Solo los exámenes tienen intentos.
+     *
+     * @return HasMany<IntentoExamen, $this>
+     */
+    public function intentos(): HasMany
+    {
+        return $this->hasMany(IntentoExamen::class);
+    }
+
+    /**
      * Dice si la actividad ya tiene calificaciones que los alumnos pueden ver.
      * A una actividad así no se le puede cambiar el rubro ni el puntaje máximo.
      */
