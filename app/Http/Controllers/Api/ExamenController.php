@@ -9,6 +9,7 @@ use App\Http\Requests\Examenes\RegistrarExamenRequest;
 use App\Http\Resources\ExamenResource;
 use App\Models\Actividad;
 use App\Models\Curso;
+use App\Models\Pregunta;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
@@ -101,8 +102,8 @@ class ExamenController extends Controller
     /**
      * Eliminar un examen
      *
-     * Borra el examen del curso. Si algún alumno ya lo empezó o ya tiene
-     * calificaciones, responde 409 y no borra nada.
+     * Borra el examen del curso junto con sus preguntas. Si algún alumno ya lo
+     * empezó o ya tiene calificaciones, responde 409 y no borra nada.
      */
     public function destroy(Actividad $examen): JsonResponse
     {
@@ -124,6 +125,9 @@ class ExamenController extends Controller
         }
 
         $examen->delete();
+
+        // * MongoDB no las borra solo. Van después: si el examen no se pudo borrar, conserva sus preguntas.
+        Pregunta::where('actividad_id', $examen->id)->delete();
 
         return response()->json([
             'message' => 'Examen eliminado.',

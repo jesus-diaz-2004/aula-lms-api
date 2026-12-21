@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\MiAsistenciaController;
 use App\Http\Controllers\Api\MiCalificacionController;
 use App\Http\Controllers\Api\MisCursosController;
 use App\Http\Controllers\Api\MisPendientesController;
+use App\Http\Controllers\Api\PreguntaController;
 use App\Http\Controllers\Api\RubroController;
 use App\Http\Controllers\Api\SeccionController;
 use App\Http\Controllers\Api\SemestreController;
@@ -111,6 +112,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/cursos/{curso}/examenes', [ExamenController::class, 'store']);
     Route::put('/examenes/{examen}', [ExamenController::class, 'update']);
     Route::delete('/examenes/{examen}', [ExamenController::class, 'destroy']);
+    // Sus preguntas se guardan en MongoDB.
+    Route::get('/examenes/{examen}/preguntas', [PreguntaController::class, 'index']);
+    Route::post('/examenes/{examen}/preguntas', [PreguntaController::class, 'store']);
+    Route::patch('/examenes/{examen}/preguntas/orden', [PreguntaController::class, 'reordenar']);
+    Route::put('/preguntas/{pregunta}', [PreguntaController::class, 'update']);
+    Route::delete('/preguntas/{pregunta}', [PreguntaController::class, 'destroy']);
 
     // Las entregas de todo el grupo, para el docente.
     Route::get('/tareas/{tarea}/entregas', [TareaEntregaController::class, 'index']);

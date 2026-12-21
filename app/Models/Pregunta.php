@@ -24,6 +24,14 @@ class Pregunta extends Model
     protected $table = 'preguntas';
 
     /**
+     * El examen de la pregunta. Está en PostgreSQL, por eso se busca a mano.
+     */
+    public function examen(): ?Actividad
+    {
+        return Actividad::find($this->actividad_id);
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
