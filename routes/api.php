@@ -111,6 +111,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // * Exámenes del curso: también son actividades, con tipo examen.
     Route::post('/cursos/{curso}/examenes', [ExamenController::class, 'store']);
     Route::put('/examenes/{examen}', [ExamenController::class, 'update']);
+    Route::patch('/examenes/{examen}/estado', [ExamenController::class, 'cambiarEstado']);
     Route::delete('/examenes/{examen}', [ExamenController::class, 'destroy']);
     // Sus preguntas se guardan en MongoDB.
     Route::get('/examenes/{examen}/preguntas', [PreguntaController::class, 'index']);

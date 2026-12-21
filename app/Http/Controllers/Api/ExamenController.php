@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\EstadoActividad;
 use App\Enums\TipoActividad;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Examenes\ActualizarExamenRequest;
+use App\Http\Requests\Examenes\CambiarEstadoExamenRequest;
 use App\Http\Requests\Examenes\RegistrarExamenRequest;
 use App\Http\Resources\ExamenResource;
 use App\Models\Actividad;
@@ -95,6 +97,45 @@ class ExamenController extends Controller
 
         return response()->json([
             'message' => 'Examen actualizado.',
+            'examen' => new ExamenResource($examen),
+        ]);
+    }
+
+    /**
+     * Publicar un examen o regresarlo a borrador
+     *
+     * Con `publicada` los alumnos del grupo lo ven de inmediato. Para publicarlo,
+     * los rubros del curso deben sumar 100%, debe tener al menos una pregunta,
+     * los puntos de las preguntas deben sumar su puntaje máximo y su fecha de
+     * cierre no debe haber pasado. Si falta algo, responde 422 con todo lo que
+     * no se cumple.
+     *
+     * Con `borrador` vuelve a quedar oculto; si algún alumno ya lo empezó,
+     * responde 409. Mandar el estado que ya tiene no cambia nada.
+     */
+    public function cambiarEstado(CambiarEstadoExamenRequest $request, Actividad $examen): JsonResponse
+    {
+        $estado = EstadoActividad::from($request->estado);
+
+        // ! Si se ocultara, los alumnos que lo están contestando lo perderían.
+        if ($estado === EstadoActividad::Borrador && $examen->tieneIntentos()) {
+            return response()->json([
+                'message' => 'Algún alumno ya empezó el examen: no se puede regresar a borrador.',
+            ], 409);
+        }
+
+        // * Se manda el estado final (no "cambiar"): así un doble clic no lo vuelve a ocultar.
+        $examen->estado = $estado;
+        $examen->save();
+
+        $mensaje = 'Examen regresado a borrador.';
+
+        if ($examen->estado === EstadoActividad::Publicada) {
+            $mensaje = 'Examen publicado.';
+        }
+
+        return response()->json([
+            'message' => $mensaje,
             'examen' => new ExamenResource($examen),
         ]);
     }
