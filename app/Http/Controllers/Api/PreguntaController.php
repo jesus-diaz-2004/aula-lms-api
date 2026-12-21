@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\EstadoActividad;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Preguntas\GuardarPreguntaRequest;
 use App\Http\Requests\Preguntas\ReordenarPreguntasRequest;
@@ -53,13 +54,15 @@ class PreguntaController extends Controller
      * ellas. Con tipo `verdadero_falso` no lleva opciones y
      * `respuesta_correcta` es true o false.
      *
-     * La pregunta queda al final del examen. Si algún alumno ya empezó el
-     * examen, responde 409.
+     * La pregunta queda al final del examen. Si el examen está publicado o algún
+     * alumno ya lo empezó, responde 409.
      */
     public function store(GuardarPreguntaRequest $request, Actividad $examen): JsonResponse
     {
-        if ($examen->tieneIntentos()) {
-            return $this->examenEmpezado();
+        $motivo = $this->motivoDeBloqueo($examen);
+
+        if ($motivo !== null) {
+            return response()->json(['message' => $motivo], 409);
         }
 
         // * Se toma el orden más alto y no el total, porque al borrar preguntas quedan huecos.
@@ -90,12 +93,14 @@ class PreguntaController extends Controller
      *
      * Se manda la pregunta completa, con las mismas reglas que al agregarla; se
      * puede cambiar el tipo. El orden no se cambia aquí, sino al reordenar. Si
-     * algún alumno ya empezó el examen, responde 409.
+     * el examen está publicado o algún alumno ya lo empezó, responde 409.
      */
     public function update(GuardarPreguntaRequest $request, Pregunta $pregunta): JsonResponse
     {
-        if ($pregunta->examen()->tieneIntentos()) {
-            return $this->examenEmpezado();
+        $motivo = $this->motivoDeBloqueo($pregunta->examen());
+
+        if ($motivo !== null) {
+            return response()->json(['message' => $motivo], 409);
         }
 
         $pregunta->update([
@@ -117,12 +122,15 @@ class PreguntaController extends Controller
      *
      * Recibe los ids de todas las preguntas del examen en el orden nuevo: la
      * primera de la lista queda con orden 1. Devuelve las preguntas ya
-     * ordenadas. Si algún alumno ya empezó el examen, responde 409.
+     * ordenadas. Si el examen está publicado o algún alumno ya lo empezó,
+     * responde 409.
      */
     public function reordenar(ReordenarPreguntasRequest $request, Actividad $examen): JsonResponse
     {
-        if ($examen->tieneIntentos()) {
-            return $this->examenEmpezado();
+        $motivo = $this->motivoDeBloqueo($examen);
+
+        if ($motivo !== null) {
+            return response()->json(['message' => $motivo], 409);
         }
 
         $orden = 1;
@@ -147,7 +155,8 @@ class PreguntaController extends Controller
     /**
      * Eliminar una pregunta
      *
-     * Si algún alumno ya empezó el examen, responde 409 y no borra nada.
+     * Si el examen está publicado o algún alumno ya lo empezó, responde 409 y no
+     * borra nada.
      */
     public function destroy(Pregunta $pregunta): JsonResponse
     {
@@ -160,8 +169,10 @@ class PreguntaController extends Controller
         // El permiso va primero, para no decirle a cualquiera si el examen tiene intentos.
         Gate::authorize('gestionarExamenes', $examen->curso);
 
-        if ($examen->tieneIntentos()) {
-            return $this->examenEmpezado();
+        $motivo = $this->motivoDeBloqueo($examen);
+
+        if ($motivo !== null) {
+            return response()->json(['message' => $motivo], 409);
         }
 
         $pregunta->delete();
@@ -171,11 +182,22 @@ class PreguntaController extends Controller
         ]);
     }
 
-    // ! Todos los alumnos deben contestar las mismas preguntas.
-    private function examenEmpezado(): JsonResponse
+    /**
+     * Dice por qué no se pueden cambiar las preguntas, o null si sí se puede.
+     */
+    private function motivoDeBloqueo(Actividad $examen): ?string
     {
-        return response()->json([
-            'message' => 'Algún alumno ya empezó el examen: no se pueden cambiar sus preguntas.',
-        ], 409);
+        // ! Todos los alumnos deben contestar las mismas preguntas.
+        // Va primero: con intentos, tampoco se puede regresar a borrador.
+        if ($examen->tieneIntentos()) {
+            return 'Algún alumno ya empezó el examen: no se pueden cambiar sus preguntas.';
+        }
+
+        // * Las reglas se revisan al publicar; un cambio después podría descuadrar los puntos.
+        if ($examen->estado === EstadoActividad::Publicada) {
+            return 'El examen está publicado: regrésalo a borrador para cambiar sus preguntas.';
+        }
+
+        return null;
     }
 }

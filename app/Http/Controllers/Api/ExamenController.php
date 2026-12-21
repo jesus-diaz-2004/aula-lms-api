@@ -58,7 +58,8 @@ class ExamenController extends Controller
      * Cambia todos los datos del examen. Si algún alumno ya lo empezó, responde
      * 409 al intentar cambiar el rubro, el puntaje máximo o la duración. Si ya
      * tiene calificaciones publicadas, tampoco se pueden cambiar el rubro ni el
-     * puntaje. En los dos casos no cambia nada.
+     * puntaje. Mientras esté publicado, el puntaje máximo solo se cambia
+     * regresándolo antes a borrador. En todos los casos no cambia nada.
      */
     public function update(ActualizarExamenRequest $request, Actividad $examen): JsonResponse
     {
@@ -79,6 +80,13 @@ class ExamenController extends Controller
         if (($cambiaRubro || $cambiaPuntaje) && $examen->tieneCalificacionesPublicadas()) {
             return response()->json([
                 'message' => 'El examen ya tiene calificaciones publicadas: no se puede cambiar su rubro ni su puntaje máximo.',
+            ], 409);
+        }
+
+        // * Los puntos de las preguntas dejarían de sumar el puntaje máximo.
+        if ($cambiaPuntaje && $examen->estado === EstadoActividad::Publicada) {
+            return response()->json([
+                'message' => 'El examen está publicado: regrésalo a borrador para cambiar su puntaje máximo.',
             ], 409);
         }
 
