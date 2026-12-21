@@ -128,6 +128,15 @@ class CursoPolicy
     }
 
     /**
+     * Quién puede ver "mi calificación" de un curso. Solo un alumno activo del
+     * grupo.
+     */
+    public function verMiCalificacion(Usuario $actor, Curso $curso): bool
+    {
+        return $this->esSuAlumno($actor, $curso);
+    }
+
+    /**
      * Quién puede entregar las tareas de un curso, y ver, modificar o retirar su
      * entrega. Solo los alumnos activos de su grupo.
      */

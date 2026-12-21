@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\ImportacionUsuariosController;
 use App\Http\Controllers\Api\MateriaController;
 use App\Http\Controllers\Api\MaterialController;
 use App\Http\Controllers\Api\MiAsistenciaController;
+use App\Http\Controllers\Api\MiCalificacionController;
 use App\Http\Controllers\Api\MisCursosController;
 use App\Http\Controllers\Api\RubroController;
 use App\Http\Controllers\Api\SeccionController;
@@ -113,6 +114,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/actividades/{actividad}/calificaciones/{alumno}', [CalificacionController::class, 'update']);
     Route::patch('/actividades/{actividad}/calificaciones/publicar', [CalificacionController::class, 'publicar']);
     Route::patch('/actividades/{actividad}/calificaciones/{alumno}/estado', [CalificacionController::class, 'cambiarEstado']);
+    Route::get('/cursos/{curso}/mi-calificacion', [MiCalificacionController::class, 'show']);
 
     // La entrega del alumno que hace la petición (HU-29).
     Route::get('/tareas/{tarea}/entrega', [EntregaController::class, 'show']);
