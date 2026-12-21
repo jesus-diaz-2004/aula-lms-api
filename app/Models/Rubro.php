@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Observers\MiCalificacionObserver;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -11,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * Un rubro de evaluación de un curso (por ejemplo "Tareas 30%").
  * Los rubros de un curso deben sumar 100% para poder publicar actividades.
  */
+#[ObservedBy(MiCalificacionObserver::class)]
 #[Fillable(['curso_id', 'nombre', 'porcentaje'])]
 class Rubro extends Model
 {

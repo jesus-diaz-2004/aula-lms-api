@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Enums\EstadoCalificacion;
+use App\Observers\MiCalificacionObserver;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -12,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * ! El alumno solo puede ver las publicadas, nunca un borrador.
  */
+#[ObservedBy(MiCalificacionObserver::class)]
 #[Fillable([
     'actividad_id',
     'alumno_id',

@@ -7,9 +7,11 @@ use App\Enums\EstadoCalificacion;
 use App\Http\Controllers\Controller;
 use App\Models\Curso;
 use App\Services\CalculadoraCalificaciones;
+use App\Services\MiCalificacionCache;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 
 #[Group('Evaluación', weight: 8)]
@@ -35,13 +37,30 @@ class MiCalificacionController extends Controller
     {
         Gate::authorize('verMiCalificacion', $curso);
 
-        $alumno = $request->user();
+        $alumnoId = $request->user()->id;
 
+        // * Se guarda en Redis; MiCalificacionCache la borra cuando algo cambia.
+        $datos = Cache::remember(MiCalificacionCache::clave($curso->id, $alumnoId), now()->addHour(), function () use ($curso, $alumnoId) {
+            return $this->calcular($curso, $alumnoId);
+        });
+
+        return response()->json([
+            'data' => $datos,
+        ]);
+    }
+
+    /**
+     * Arma las calificaciones de un alumno en el curso.
+     *
+     * ! Solo lleva textos, números y listas: es lo que se puede guardar en la caché.
+     */
+    private function calcular(Curso $curso, int $alumnoId): array
+    {
         // ! Solo su propia calificación y solo si está publicada: un borrador nunca se deja ver.
         $actividades = $curso->actividades()
             ->where('estado', EstadoActividad::Publicada)
-            ->with(['calificaciones' => function ($calificaciones) use ($alumno) {
-                $calificaciones->where('alumno_id', $alumno->id)
+            ->with(['calificaciones' => function ($calificaciones) use ($alumnoId) {
+                $calificaciones->where('alumno_id', $alumnoId)
                     ->where('estado', EstadoCalificacion::Publicada);
             }])
             ->orderBy('fecha_limite')
@@ -58,7 +77,7 @@ class MiCalificacionController extends Controller
                 'id' => $actividad->id,
                 'rubro_id' => $actividad->rubro_id,
                 // tarea o examen.
-                'tipo' => $actividad->tipo,
+                'tipo' => $actividad->tipo->value,
                 'titulo' => $actividad->titulo,
                 'puntaje_maximo' => $actividad->puntaje_maximo,
                 'calificada' => false,
@@ -73,7 +92,7 @@ class MiCalificacionController extends Controller
                 $datos['calificada'] = true;
                 $datos['puntaje'] = $calificacion->puntaje;
                 $datos['comentarios'] = $calificacion->comentarios;
-                $datos['publicada_en'] = $calificacion->publicada_en;
+                $datos['publicada_en'] = $calificacion->publicada_en->toJSON();
 
                 $rubroId = $actividad->rubro_id;
 
@@ -120,14 +139,12 @@ class MiCalificacionController extends Controller
             $tipo = 'final';
         }
 
-        return response()->json([
-            'data' => [
-                'curso_id' => $curso->id,
-                'calificacion' => CalculadoraCalificaciones::truncar(CalculadoraCalificaciones::curso($paraCalcular)),
-                'tipo' => $tipo,
-                'rubros' => $listaRubros,
-                'actividades' => $listaActividades,
-            ],
-        ]);
+        return [
+            'curso_id' => $curso->id,
+            'calificacion' => CalculadoraCalificaciones::truncar(CalculadoraCalificaciones::curso($paraCalcular)),
+            'tipo' => $tipo,
+            'rubros' => $listaRubros,
+            'actividades' => $listaActividades,
+        ];
     }
 }
