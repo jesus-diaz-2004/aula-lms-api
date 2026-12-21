@@ -68,9 +68,8 @@ class MiCalificacionController extends Controller
             ->get();
 
         $listaActividades = [];
-        // Suma de puntos de cada rubro, buscable por el id del rubro.
-        $obtenidos = [];
-        $maximos = [];
+        // Las calificaciones del alumno, buscables por el id de la actividad.
+        $calificaciones = [];
 
         foreach ($actividades as $actividad) {
             $datos = [
@@ -94,56 +93,20 @@ class MiCalificacionController extends Controller
                 $datos['comentarios'] = $calificacion->comentarios;
                 $datos['publicada_en'] = $calificacion->publicada_en->toJSON();
 
-                $rubroId = $actividad->rubro_id;
-
-                if (! isset($maximos[$rubroId])) {
-                    $obtenidos[$rubroId] = 0;
-                    $maximos[$rubroId] = 0;
-                }
-
-                $obtenidos[$rubroId] = $obtenidos[$rubroId] + (float) $calificacion->puntaje;
-                $maximos[$rubroId] = $maximos[$rubroId] + (float) $actividad->puntaje_maximo;
+                $calificaciones[$actividad->id] = $calificacion;
             }
 
             $listaActividades[] = $datos;
         }
 
         $rubros = $curso->rubros()->orderBy('id')->get();
-        $listaRubros = [];
-        $paraCalcular = [];
-
-        foreach ($rubros as $rubro) {
-            $calificacionRubro = null;
-
-            if (isset($maximos[$rubro->id])) {
-                $calificacionRubro = CalculadoraCalificaciones::rubro($obtenidos[$rubro->id], $maximos[$rubro->id]);
-            }
-
-            // * El curso se calcula con todos los decimales; al alumno se le muestran dos.
-            $paraCalcular[] = [
-                'porcentaje' => $rubro->porcentaje,
-                'calificacion' => $calificacionRubro,
-            ];
-
-            $listaRubros[] = [
-                'id' => $rubro->id,
-                'nombre' => $rubro->nombre,
-                'porcentaje' => $rubro->porcentaje,
-                'calificacion' => CalculadoraCalificaciones::truncar($calificacionRubro),
-            ];
-        }
-
-        $tipo = 'parcial';
-
-        if (CalculadoraCalificaciones::esFinal($paraCalcular)) {
-            $tipo = 'final';
-        }
+        $resumen = CalculadoraCalificaciones::resumen($rubros, $actividades, $calificaciones);
 
         return [
             'curso_id' => $curso->id,
-            'calificacion' => CalculadoraCalificaciones::truncar(CalculadoraCalificaciones::curso($paraCalcular)),
-            'tipo' => $tipo,
-            'rubros' => $listaRubros,
+            'calificacion' => $resumen['calificacion'],
+            'tipo' => $resumen['tipo'],
+            'rubros' => $resumen['rubros'],
             'actividades' => $listaActividades,
         ];
     }

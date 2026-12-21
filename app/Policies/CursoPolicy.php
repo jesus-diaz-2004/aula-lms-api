@@ -136,6 +136,19 @@ class CursoPolicy
     }
 
     /**
+     * Quién puede ver las calificaciones de todo el grupo. Su docente y el
+     * administrador; el alumno solo ve la suya.
+     */
+    public function verCalificaciones(Usuario $actor, Curso $curso): bool
+    {
+        if ($actor->rol === Rol::Administrador) {
+            return true;
+        }
+
+        return $this->esSuDocente($actor, $curso);
+    }
+
+    /**
      * Quién puede ver "mi calificación" de un curso. Solo un alumno activo del
      * grupo.
      */

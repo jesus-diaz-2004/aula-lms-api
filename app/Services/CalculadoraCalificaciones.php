@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Enums\EstadoCalificacion;
+
 /**
  * Calcula la calificación de un alumno por rubro y del curso, de 0 a 10.
  *
@@ -77,6 +79,82 @@ class CalculadoraCalificaciones
         }
 
         return true;
+    }
+
+    /**
+     * Calificación del curso, tipo (parcial o final) y calificación por rubro de
+     * un alumno, ya cortadas a dos decimales.
+     *
+     * * La usan el alumno y el docente, para que los dos vean lo mismo.
+     *
+     * @param  iterable  $rubros  Los rubros del curso.
+     * @param  iterable  $actividades  Las actividades publicadas del curso.
+     * @param  array  $calificaciones  Las del alumno, buscables por el id de la actividad.
+     */
+    public static function resumen(iterable $rubros, iterable $actividades, array $calificaciones): array
+    {
+        // Suma de puntos de cada rubro, buscable por el id del rubro.
+        $obtenidos = [];
+        $maximos = [];
+
+        foreach ($actividades as $actividad) {
+            if (! isset($calificaciones[$actividad->id])) {
+                continue;
+            }
+
+            $calificacion = $calificaciones[$actividad->id];
+
+            // ! Un borrador nunca cuenta.
+            if ($calificacion->estado !== EstadoCalificacion::Publicada) {
+                continue;
+            }
+
+            $rubroId = $actividad->rubro_id;
+
+            if (! isset($maximos[$rubroId])) {
+                $obtenidos[$rubroId] = 0;
+                $maximos[$rubroId] = 0;
+            }
+
+            $obtenidos[$rubroId] = $obtenidos[$rubroId] + (float) $calificacion->puntaje;
+            $maximos[$rubroId] = $maximos[$rubroId] + (float) $actividad->puntaje_maximo;
+        }
+
+        $listaRubros = [];
+        $paraCalcular = [];
+
+        foreach ($rubros as $rubro) {
+            $calificacionRubro = null;
+
+            if (isset($maximos[$rubro->id])) {
+                $calificacionRubro = self::rubro($obtenidos[$rubro->id], $maximos[$rubro->id]);
+            }
+
+            // * El curso se calcula con todos los decimales; solo se muestran dos.
+            $paraCalcular[] = [
+                'porcentaje' => $rubro->porcentaje,
+                'calificacion' => $calificacionRubro,
+            ];
+
+            $listaRubros[] = [
+                'id' => $rubro->id,
+                'nombre' => $rubro->nombre,
+                'porcentaje' => $rubro->porcentaje,
+                'calificacion' => self::truncar($calificacionRubro),
+            ];
+        }
+
+        $tipo = 'parcial';
+
+        if (self::esFinal($paraCalcular)) {
+            $tipo = 'final';
+        }
+
+        return [
+            'calificacion' => self::truncar(self::curso($paraCalcular)),
+            'tipo' => $tipo,
+            'rubros' => $listaRubros,
+        ];
     }
 
     /**
