@@ -41,7 +41,8 @@ class CursoPolicy
     }
 
     /**
-     * "Mis pendientes" es solo para alumnos: son las tareas que deben entregar.
+     * "Mis pendientes" es solo para alumnos: son las tareas y los exámenes que
+     * les faltan.
      */
     public function verMisPendientes(Usuario $actor): bool
     {

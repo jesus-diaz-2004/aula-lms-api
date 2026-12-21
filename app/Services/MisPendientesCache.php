@@ -6,8 +6,8 @@ use App\Models\GrupoAlumno;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * La caché de "Mis pendientes": guarda las tareas sin entregar de cada alumno
- * y la borra cuando algo cambia, para que el cambio se vea de inmediato.
+ * La caché de "Mis pendientes": guarda las tareas y los exámenes sin
+ * entregar de cada alumno y la borra cuando algo cambia, para que el cambio se vea de inmediato.
  */
 class MisPendientesCache
 {
@@ -27,7 +27,7 @@ class MisPendientesCache
 
     /**
      * Deja sin usar lo guardado de un alumno. Se usa cuando entrega o retira
-     * una tarea, lo califican, o entra o sale de un grupo.
+     * una tarea, empieza o envía un examen, lo califican, o entra o sale de un grupo.
      */
     public static function olvidar(int $alumnoId): void
     {
@@ -37,7 +37,7 @@ class MisPendientesCache
 
     /**
      * Deja sin usar lo guardado de los alumnos activos de un grupo. Se usa
-     * cuando cambia una tarea de uno de sus cursos.
+     * cuando cambia una tarea o un examen de uno de sus cursos.
      */
     public static function olvidarAlumnosDelGrupo(int $grupoId): void
     {

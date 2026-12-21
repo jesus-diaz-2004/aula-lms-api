@@ -3,13 +3,16 @@
 namespace App\Models;
 
 use App\Enums\EstadoIntento;
+use App\Observers\MisPendientesObserver;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Un intento de un alumno en un examen.
  */
+#[ObservedBy(MisPendientesObserver::class)]
 #[Fillable([
     'actividad_id',
     'alumno_id',

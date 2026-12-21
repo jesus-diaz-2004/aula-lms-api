@@ -10,6 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Tareas\ActualizarTareaRequest;
 use App\Http\Requests\Tareas\CambiarEstadoTareaRequest;
 use App\Http\Requests\Tareas\RegistrarTareaRequest;
+use App\Http\Resources\ActividadResource;
 use App\Http\Resources\TareaResource;
 use App\Models\Actividad;
 use App\Models\Curso;
@@ -24,14 +25,20 @@ use Illuminate\Validation\Rule;
 class TareaController extends Controller
 {
     /**
-     * Listar las tareas de un curso
+     * Listar las actividades de un curso
      *
-     * Devuelve las tareas ordenadas por fecha límite, de la más cercana a la
-     * más lejana. Con `filtro=proximas` solo salen las que todavía no vencen y
-     * con `filtro=vencidas`, las que ya vencieron. El docente y el
-     * administrador ven también los borradores (su `estado` lo indica); el
-     * alumno solo ve las tareas publicadas, y en cada una su propio estado en
-     * `mi_estado`: pendiente, entregada o tardia.
+     * Devuelve las tareas y los exámenes juntos, ordenados por fecha límite, de
+     * la más cercana a la más lejana. `tipo` dice si es tarea o examen. En un
+     * examen, `abre_en` y `fecha_limite` son su apertura y su cierre, y
+     * `duracion_minutos`, el tiempo para contestarlo.
+     *
+     * Con `filtro=proximas` solo salen las que todavía no vencen y con
+     * `filtro=vencidas`, las que ya vencieron. El docente y el administrador
+     * ven también los borradores (su `estado` lo indica).
+     *
+     * El alumno solo ve las publicadas, y en cada una su propio estado en
+     * `mi_estado`: pendiente, en_curso (examen empezado sin enviar), entregada,
+     * tardia (solo tareas) o calificada.
      */
     public function index(Request $request, Curso $curso): JsonResponse
     {
@@ -45,8 +52,7 @@ class TareaController extends Controller
         ]);
 
         $consulta = $curso->actividades()
-            ->where('tipo', TipoActividad::Tarea)
-            // Se trae el rubro de todas las tareas en una sola consulta.
+            // Se trae el rubro de todas las actividades en una sola consulta.
             ->with('rubro');
 
         // ! El alumno nunca debe recibir un borrador. El docente y el administrador ven todo.
@@ -56,6 +62,11 @@ class TareaController extends Controller
             // ! Solo se carga la entrega de este alumno, nunca las de sus compañeros.
             $consulta->with(['entregas' => function ($entregas) use ($request) {
                 $entregas->where('alumno_id', $request->user()->id);
+            }]);
+
+            // ! Lo mismo con sus intentos en los exámenes.
+            $consulta->with(['intentos' => function ($intentos) use ($request) {
+                $intentos->where('alumno_id', $request->user()->id);
             }]);
 
             // ! Solo su propia calificación y solo si está publicada: un borrador nunca se deja ver.
@@ -73,11 +84,11 @@ class TareaController extends Controller
             $consulta->where('fecha_limite', '<', now());
         }
 
-        // * Si dos tareas vencen al mismo tiempo, sale primero la que se creó antes.
-        $tareas = $consulta->orderBy('fecha_limite')->orderBy('id')->get();
+        // * Si dos vencen al mismo tiempo, sale primero la que se creó antes.
+        $actividades = $consulta->orderBy('fecha_limite')->orderBy('id')->get();
 
         return response()->json([
-            'data' => TareaResource::collection($tareas),
+            'data' => ActividadResource::collection($actividades),
         ]);
     }
 

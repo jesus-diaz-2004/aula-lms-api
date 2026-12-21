@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Borra la caché de "Mis pendientes" de quien corresponde. Lo usan Actividad,
- * Entrega, Calificacion, GrupoAlumno y Materia.
+ * Entrega, IntentoExamen, Calificacion, GrupoAlumno y Materia.
  *
  * Espera a que el cambio quede guardado de verdad en la base de datos.
  */
@@ -31,7 +31,7 @@ class MisPendientesObserver implements ShouldHandleEventsAfterCommit
 
     private function olvidar(Model $modelo): void
     {
-        // Una tarea la ve todo el grupo.
+        // Una tarea o un examen lo ve todo el grupo.
         if ($modelo instanceof Actividad) {
             MisPendientesCache::olvidarAlumnosDelGrupo($modelo->curso->grupo_id);
 
@@ -45,7 +45,7 @@ class MisPendientesObserver implements ShouldHandleEventsAfterCommit
             return;
         }
 
-        // La entrega, la calificación y la pertenencia al grupo son de un solo alumno.
+        // La entrega, el intento, la calificación y la pertenencia al grupo son de un solo alumno.
         MisPendientesCache::olvidar($modelo->alumno_id);
     }
 }
