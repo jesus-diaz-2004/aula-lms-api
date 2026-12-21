@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\CursoCalificacionController;
 use App\Http\Controllers\Api\CursoContenidoController;
 use App\Http\Controllers\Api\CursoController;
 use App\Http\Controllers\Api\EntregaController;
+use App\Http\Controllers\Api\ExamenController;
 use App\Http\Controllers\Api\GrupoAlumnoController;
 use App\Http\Controllers\Api\GrupoController;
 use App\Http\Controllers\Api\ImportacionAlumnosGrupoController;
@@ -105,6 +106,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('/tareas/{tarea}/estado', [TareaController::class, 'cambiarEstado']);
     Route::delete('/tareas/{tarea}', [TareaController::class, 'destroy']);
     Route::get('/mis-pendientes', [MisPendientesController::class, 'index']);
+
+    // * Exámenes del curso: también son actividades, con tipo examen.
+    Route::post('/cursos/{curso}/examenes', [ExamenController::class, 'store']);
+    Route::put('/examenes/{examen}', [ExamenController::class, 'update']);
+    Route::delete('/examenes/{examen}', [ExamenController::class, 'destroy']);
 
     // Las entregas de todo el grupo, para el docente.
     Route::get('/tareas/{tarea}/entregas', [TareaEntregaController::class, 'index']);

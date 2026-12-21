@@ -34,5 +34,10 @@ class AppServiceProvider extends ServiceProvider
         Route::bind('tarea', function (string $valor) {
             return Actividad::where('tipo', TipoActividad::Tarea)->findOrFail($valor);
         });
+
+        // Lo mismo al revés: en /examenes/{examen} una tarea da 404.
+        Route::bind('examen', function (string $valor) {
+            return Actividad::where('tipo', TipoActividad::Examen)->findOrFail($valor);
+        });
     }
 }

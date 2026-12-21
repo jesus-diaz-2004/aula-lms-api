@@ -1,0 +1,126 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Enums\TipoActividad;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Examenes\ActualizarExamenRequest;
+use App\Http\Requests\Examenes\RegistrarExamenRequest;
+use App\Http\Resources\ExamenResource;
+use App\Models\Actividad;
+use App\Models\Curso;
+use Dedoc\Scramble\Attributes\Group;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Gate;
+
+#[Group('Evaluación', weight: 8)]
+class ExamenController extends Controller
+{
+    /**
+     * Registrar un examen
+     *
+     * Crea un examen en el curso. Se guarda como borrador: los alumnos todavía
+     * no lo ven. `abre_en` y `fecha_limite` son la apertura y el cierre, y la
+     * duración no puede ser mayor que el tiempo entre las dos.
+     *
+     * Si no se indica, permite un intento, el alumno ve su resultado hasta que
+     * se publique y no puede ver las respuestas.
+     */
+    public function store(RegistrarExamenRequest $request, Curso $curso): JsonResponse
+    {
+        $examen = $curso->actividades()->create([
+            'tipo' => TipoActividad::Examen,
+            'titulo' => $request->titulo,
+            'instrucciones' => $request->instrucciones,
+            'rubro_id' => $request->rubro_id,
+            'puntaje_maximo' => $request->puntaje_maximo,
+            'abre_en' => $this->enHoraLocal($request->abre_en),
+            'fecha_limite' => $this->enHoraLocal($request->fecha_limite),
+            'duracion_minutos' => $request->duracion_minutos,
+            'intentos_maximos' => $request->integer('intentos_maximos', 1),
+            'resultado_inmediato' => $request->boolean('resultado_inmediato'),
+            'mostrar_respuestas' => $request->boolean('mostrar_respuestas'),
+        ]);
+
+        return response()->json([
+            'message' => 'Examen registrado.',
+            'examen' => new ExamenResource($examen),
+        ], 201);
+    }
+
+    /**
+     * Editar un examen
+     *
+     * Cambia todos los datos del examen. Si ya tiene calificaciones publicadas,
+     * responde 409 al intentar cambiar el rubro o el puntaje máximo, y no
+     * cambia nada.
+     */
+    public function update(ActualizarExamenRequest $request, Actividad $examen): JsonResponse
+    {
+        // ! Cambiar el rubro o el puntaje alteraría las notas que los alumnos ya ven.
+        if ($examen->tieneCalificacionesPublicadas()) {
+            $cambiaRubro = (int) $request->rubro_id !== $examen->rubro_id;
+            // * Se comparan como números: "10" y "10.00" son el mismo puntaje.
+            $cambiaPuntaje = (float) $request->puntaje_maximo !== (float) $examen->puntaje_maximo;
+
+            if ($cambiaRubro || $cambiaPuntaje) {
+                return response()->json([
+                    'message' => 'El examen ya tiene calificaciones publicadas: no se puede cambiar su rubro ni su puntaje máximo.',
+                ], 409);
+            }
+        }
+
+        $examen->update([
+            'titulo' => $request->titulo,
+            'instrucciones' => $request->instrucciones,
+            'rubro_id' => $request->rubro_id,
+            'puntaje_maximo' => $request->puntaje_maximo,
+            'abre_en' => $this->enHoraLocal($request->abre_en),
+            'fecha_limite' => $this->enHoraLocal($request->fecha_limite),
+            'duracion_minutos' => $request->duracion_minutos,
+            'intentos_maximos' => $request->intentos_maximos,
+            'resultado_inmediato' => $request->boolean('resultado_inmediato'),
+            'mostrar_respuestas' => $request->boolean('mostrar_respuestas'),
+        ]);
+
+        return response()->json([
+            'message' => 'Examen actualizado.',
+            'examen' => new ExamenResource($examen),
+        ]);
+    }
+
+    /**
+     * Eliminar un examen
+     *
+     * Borra el examen del curso. Si ya tiene calificaciones, responde 409 y no
+     * borra nada.
+     */
+    public function destroy(Actividad $examen): JsonResponse
+    {
+        // El permiso va primero, para no decirle a cualquiera si el examen tiene calificaciones.
+        Gate::authorize('gestionarExamenes', $examen->curso);
+
+        // ! Sin esta revisión, se perderían las calificaciones de los alumnos.
+        if ($examen->calificaciones()->exists()) {
+            return response()->json([
+                'message' => 'No se puede eliminar un examen que ya tiene calificaciones.',
+            ], 409);
+        }
+
+        $examen->delete();
+
+        return response()->json([
+            'message' => 'Examen eliminado.',
+        ]);
+    }
+
+    /**
+     * Pasa la fecha a la zona de la aplicación antes de guardarla.
+     */
+    private function enHoraLocal(string $fecha): Carbon
+    {
+        // ! Laravel guarda la hora sin su zona: una fecha en UTC quedaría con 7 horas de más.
+        return Carbon::parse($fecha)->setTimezone(config('app.timezone'));
+    }
+}

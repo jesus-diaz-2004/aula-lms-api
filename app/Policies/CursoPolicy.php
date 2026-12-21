@@ -120,6 +120,15 @@ class CursoPolicy
     }
 
     /**
+     * Quién puede crear, editar y borrar los exámenes de un curso. Solo su
+     * docente: el administrador no.
+     */
+    public function gestionarExamenes(Usuario $actor, Curso $curso): bool
+    {
+        return $this->esSuDocente($actor, $curso);
+    }
+
+    /**
      * Quién puede ver las entregas de todo el grupo. Solo el docente del curso.
      */
     public function verEntregas(Usuario $actor, Curso $curso): bool
