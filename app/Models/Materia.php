@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Observers\MisPendientesObserver;
 use App\Observers\NombreEnMisCursosObserver;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * Una materia del plan de estudios, dentro de su semestre.
  */
-#[ObservedBy(NombreEnMisCursosObserver::class)]
+#[ObservedBy([NombreEnMisCursosObserver::class, MisPendientesObserver::class])]
 #[Fillable(['semestre_id', 'clave', 'nombre', 'activa'])]
 class Materia extends Model
 {

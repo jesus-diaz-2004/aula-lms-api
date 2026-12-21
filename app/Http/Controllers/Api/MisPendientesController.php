@@ -9,10 +9,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Actividad;
 use App\Models\Curso;
 use App\Models\GrupoAlumno;
+use App\Services\MisPendientesCache;
 use Dedoc\Scramble\Attributes\Group;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 
 #[Group('Evaluación', weight: 8)]
@@ -32,30 +34,24 @@ class MisPendientesController extends Controller
     {
         Gate::authorize('verMisPendientes', Curso::class);
 
-        $tareas = $this->buscarTareasSinEntregar($request->user()->id);
+        $alumnoId = $request->user()->id;
 
+        // * Se guarda en Redis; MisPendientesCache la borra cuando algo cambia.
+        $tareas = Cache::remember(MisPendientesCache::clave($alumnoId), now()->addHour(), function () use ($alumnoId) {
+            return $this->buscarTareasSinEntregar($alumnoId);
+        });
+
+        // ! Se separan después de leer la caché: una tarea puede vencer mientras está guardada.
         // * Se usa la misma hora para todas las tareas.
         $ahora = now();
         $proximas = [];
         $vencidas = [];
 
         foreach ($tareas as $tarea) {
-            $datos = [
-                'id' => $tarea->id,
-                'titulo' => $tarea->titulo,
-                'fecha_limite' => $tarea->fecha_limite,
-                'acepta_tardias' => $tarea->acepta_tardias,
-                'puntaje_maximo' => $tarea->puntaje_maximo,
-                'curso' => [
-                    'id' => $tarea->curso->id,
-                    'materia' => $tarea->curso->materia->nombre,
-                ],
-            ];
-
-            if ($tarea->fecha_limite >= $ahora) {
-                $proximas[] = $datos;
-            } elseif ($tarea->acepta_tardias) {
-                $vencidas[] = $datos;
+            if (Carbon::parse($tarea['fecha_limite']) >= $ahora) {
+                $proximas[] = $tarea;
+            } elseif ($tarea['acepta_tardias']) {
+                $vencidas[] = $tarea;
             }
         }
 
@@ -70,9 +66,9 @@ class MisPendientesController extends Controller
     /**
      * Busca las tareas publicadas de los cursos del alumno que no ha entregado.
      *
-     * @return Collection<int, Actividad>
+     * ! Solo lleva textos, números y listas: es lo que se puede guardar en la caché.
      */
-    private function buscarTareasSinEntregar(int $alumnoId): Collection
+    private function buscarTareasSinEntregar(int $alumnoId): array
     {
         // ! Solo el grupo donde está activo: un alumno dado de baja no ve nada.
         $grupos = GrupoAlumno::activos()
@@ -82,7 +78,7 @@ class MisPendientesController extends Controller
         $cursos = Curso::whereIn('grupo_id', $grupos)->select('id');
 
         // * $grupos y $cursos van dentro de esta consulta: las tareas de todos los cursos salen en una sola.
-        return Actividad::whereIn('curso_id', $cursos)
+        $tareas = Actividad::whereIn('curso_id', $cursos)
             ->where('tipo', TipoActividad::Tarea)
             ->where('estado', EstadoActividad::Publicada)
             ->whereDoesntHave('entregas', function ($entregas) use ($alumnoId) {
@@ -97,5 +93,23 @@ class MisPendientesController extends Controller
             ->orderBy('fecha_limite')
             ->orderBy('id')
             ->get();
+
+        $lista = [];
+
+        foreach ($tareas as $tarea) {
+            $lista[] = [
+                'id' => $tarea->id,
+                'titulo' => $tarea->titulo,
+                'fecha_limite' => $tarea->fecha_limite->toJSON(),
+                'acepta_tardias' => $tarea->acepta_tardias,
+                'puntaje_maximo' => $tarea->puntaje_maximo,
+                'curso' => [
+                    'id' => $tarea->curso->id,
+                    'materia' => $tarea->curso->materia->nombre,
+                ],
+            ];
+        }
+
+        return $lista;
     }
 }

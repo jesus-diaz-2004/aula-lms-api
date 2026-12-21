@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Enums\EstadoEntrega;
+use App\Observers\MisPendientesObserver;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,6 +15,7 @@ use Illuminate\Support\Facades\Storage;
 /**
  * La entrega de un alumno en una tarea, con su texto y sus archivos.
  */
+#[ObservedBy(MisPendientesObserver::class)]
 #[Fillable(['actividad_id', 'alumno_id', 'texto', 'estado', 'entregada_en'])]
 class Entrega extends Model
 {

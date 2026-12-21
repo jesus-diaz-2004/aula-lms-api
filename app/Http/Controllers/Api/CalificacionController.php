@@ -14,6 +14,7 @@ use App\Models\Entrega;
 use App\Models\GrupoAlumno;
 use App\Models\Usuario;
 use App\Services\MiCalificacionCache;
+use App\Services\MisPendientesCache;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -120,6 +121,7 @@ class CalificacionController extends Controller
 
         // ! Un cambio masivo no borra la caché solo: sin esto, el alumno no vería su calificación nueva.
         MiCalificacionCache::olvidarCurso($actividad->curso_id);
+        MisPendientesCache::olvidarAlumnosDelGrupo($actividad->curso->grupo_id);
 
         // * Sin calificar: alumnos activos del grupo que no tienen calificación, ni en borrador.
         $sinCalificar = GrupoAlumno::activos()

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\EstadoGrupoAlumno;
 use App\Observers\GrupoAlumnoObserver;
+use App\Observers\MisPendientesObserver;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * La pertenencia de un alumno a un grupo, activa o dada de baja.
  */
-#[ObservedBy(GrupoAlumnoObserver::class)]
+#[ObservedBy([GrupoAlumnoObserver::class, MisPendientesObserver::class])]
 #[Fillable(['grupo_id', 'alumno_id', 'estado', 'baja_en'])]
 class GrupoAlumno extends Model
 {
