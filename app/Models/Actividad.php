@@ -122,6 +122,22 @@ class Actividad extends Model
     }
 
     /**
+     * Suma de los puntos de las preguntas del examen. Para publicarlo tiene que
+     * ser igual a su puntaje máximo.
+     */
+    public function sumaPuntos(): float
+    {
+        $centesimas = 0;
+
+        // * Se suma en centésimas porque con decimales 0.1 + 0.2 no da exactamente 0.3.
+        foreach (Pregunta::where('actividad_id', $this->id)->get() as $pregunta) {
+            $centesimas = $centesimas + (int) round($pregunta->puntos * 100);
+        }
+
+        return $centesimas / 100;
+    }
+
+    /**
      * Dice si la actividad ya tiene calificaciones que los alumnos pueden ver.
      * A una actividad así no se le puede cambiar el rubro ni el puntaje máximo.
      */

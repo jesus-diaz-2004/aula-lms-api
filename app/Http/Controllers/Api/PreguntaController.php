@@ -20,6 +20,10 @@ class PreguntaController extends Controller
      *
      * Devuelve las preguntas en su orden, con la respuesta correcta. Sirve para
      * el editor y la vista previa, por eso solo las ve el docente del curso.
+     *
+     * `suma_puntos` es la suma de los puntos de todas las preguntas y
+     * `puntos_coinciden` dice si es igual al puntaje máximo del examen, como se
+     * necesita para publicarlo.
      */
     public function index(Actividad $examen): JsonResponse
     {
@@ -27,10 +31,15 @@ class PreguntaController extends Controller
         Gate::authorize('gestionarExamenes', $examen->curso);
 
         $preguntas = Pregunta::where('actividad_id', $examen->id)->orderBy('orden')->get();
+        $suma = $examen->sumaPuntos();
 
         return response()->json([
             'data' => [
                 'examen_id' => $examen->id,
+                // Los dos son texto con dos decimales, por ejemplo "10.00".
+                'puntaje_maximo' => $examen->puntaje_maximo,
+                'suma_puntos' => number_format($suma, 2, '.', ''),
+                'puntos_coinciden' => $suma === (float) $examen->puntaje_maximo,
                 'preguntas' => PreguntaResource::collection($preguntas),
             ],
         ]);
