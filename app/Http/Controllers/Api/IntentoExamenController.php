@@ -6,8 +6,10 @@ use App\Enums\EstadoActividad;
 use App\Enums\EstadoIntento;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\IntentoExamenResource;
+use App\Http\Resources\PreguntaAlumnoResource;
 use App\Models\Actividad;
 use App\Models\IntentoExamen;
+use App\Models\Pregunta;
 use App\Models\RespuestaExamen;
 use App\Services\RelojIntento;
 use Dedoc\Scramble\Attributes\Group;
@@ -73,5 +75,74 @@ class IntentoExamenController extends Controller
             'expira_en' => $expiraEn,
             'segundos_restantes' => $segundosRestantes,
         ], 201);
+    }
+
+    /**
+     * Ver mi intento
+     *
+     * Devuelve las preguntas del examen en orden, sin la respuesta correcta,
+     * cada una con la respuesta que el alumno ya guardó (o null). También
+     * devuelve cuándo termina el intento y cuántos segundos le quedan, para
+     * continuar donde iba si salió y volvió. Solo lo ve el alumno del intento.
+     */
+    public function show(Request $request, IntentoExamen $intento): JsonResponse
+    {
+        // * A otro usuario se le contesta igual que si el intento no existiera.
+        if ($intento->alumno_id !== $request->user()->id) {
+            abort(404);
+        }
+
+        $examen = $intento->actividad;
+        $preguntas = Pregunta::where('actividad_id', $examen->id)->orderBy('orden')->get();
+
+        // Las respuestas guardadas, por id de pregunta, para buscarlas rápido.
+        $guardadas = [];
+        $documento = RespuestaExamen::where('intento_id', $intento->id)->first();
+
+        if ($documento !== null) {
+            foreach ($documento->respuestas as $respuesta) {
+                $guardadas[$respuesta['pregunta_id']] = $respuesta['respuesta'];
+            }
+        }
+
+        $lista = [];
+        $contestadas = 0;
+
+        foreach ($preguntas as $pregunta) {
+            $fila = (new PreguntaAlumnoResource($pregunta))->toArray($request);
+            $fila['respuesta'] = null;
+
+            // * Se busca con array_key_exists porque false también es una respuesta.
+            if (array_key_exists($pregunta->id, $guardadas)) {
+                $fila['respuesta'] = $guardadas[$pregunta->id];
+                $contestadas++;
+            }
+
+            $lista[] = $fila;
+        }
+
+        // Un intento ya enviado no tiene tiempo restante.
+        $expiraEn = RelojIntento::expiraEn($intento);
+        $segundosRestantes = 0;
+
+        if ($intento->estado === EstadoIntento::EnCurso) {
+            $segundosRestantes = max(0, (int) now()->diffInSeconds($expiraEn, false));
+        }
+
+        return response()->json([
+            'data' => [
+                'intento' => new IntentoExamenResource($intento),
+                'examen' => [
+                    'id' => $examen->id,
+                    'titulo' => $examen->titulo,
+                    'instrucciones' => $examen->instrucciones,
+                ],
+                'expira_en' => $expiraEn,
+                'segundos_restantes' => $segundosRestantes,
+                'total_preguntas' => count($lista),
+                'contestadas' => $contestadas,
+                'preguntas' => $lista,
+            ],
+        ]);
     }
 }
