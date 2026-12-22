@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\CursoContenidoController;
 use App\Http\Controllers\Api\CursoController;
 use App\Http\Controllers\Api\EntregaController;
 use App\Http\Controllers\Api\ExamenController;
+use App\Http\Controllers\Api\IntentoExamenController;
 use App\Http\Controllers\Api\GrupoAlumnoController;
 use App\Http\Controllers\Api\GrupoController;
 use App\Http\Controllers\Api\ImportacionAlumnosGrupoController;
@@ -140,4 +141,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // * Para mandar archivos se usa POST con _method=PUT: PHP solo lee archivos enviados por POST.
     Route::put('/tareas/{tarea}/entrega', [EntregaController::class, 'update']);
     Route::delete('/tareas/{tarea}/entrega', [EntregaController::class, 'destroy']);
+
+    // El alumno presenta un examen (HU-39).
+    Route::post('/examenes/{examen}/iniciar', [IntentoExamenController::class, 'iniciar']);
 });
