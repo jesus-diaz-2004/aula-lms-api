@@ -205,4 +205,57 @@ class IntentoExamenController extends Controller
             'segundos_restantes' => max(0, (int) now()->diffInSeconds($expiraEn, false)),
         ]);
     }
+
+    /**
+     * Enviar mi examen
+     *
+     * Termina el intento con las respuestas que ya están guardadas; después no
+     * se puede cambiar nada. Devuelve cuántas preguntas se contestaron. Si el
+     * intento ya se había enviado, responde 409.
+     */
+    public function enviar(Request $request, IntentoExamen $intento): JsonResponse
+    {
+        // * A otro usuario se le contesta igual que si el intento no existiera.
+        if ($intento->alumno_id !== $request->user()->id) {
+            abort(404);
+        }
+
+        $intentoEnviado = DB::transaction(function () use ($intento) {
+            // lockForUpdate espera a que termine un guardado de respuestas en
+            // proceso, para que el examen no se envíe sin ellas.
+            $intentoActual = IntentoExamen::whereKey($intento->id)->lockForUpdate()->first();
+
+            if ($intentoActual->estado !== EstadoIntento::EnCurso) {
+                abort(409, 'Este examen ya se envió.');
+            }
+
+            $enviadoEn = now();
+            $expiraEn = RelojIntento::expiraEn($intentoActual);
+
+            // * Si el tiempo ya se acabó, cuenta como enviado justo al terminar.
+            if ($enviadoEn->greaterThan($expiraEn)) {
+                $enviadoEn = $expiraEn;
+            }
+
+            $intentoActual->estado = EstadoIntento::Enviado;
+            $intentoActual->enviado_en = $enviadoEn;
+            $intentoActual->save();
+
+            return $intentoActual;
+        });
+
+        $contestadas = 0;
+        $documento = RespuestaExamen::where('intento_id', $intentoEnviado->id)->first();
+
+        if ($documento !== null) {
+            $contestadas = count($documento->respuestas);
+        }
+
+        return response()->json([
+            'message' => 'Examen enviado.',
+            'intento' => new IntentoExamenResource($intentoEnviado),
+            'total_preguntas' => Pregunta::where('actividad_id', $intentoEnviado->actividad_id)->count(),
+            'contestadas' => $contestadas,
+        ]);
+    }
 }

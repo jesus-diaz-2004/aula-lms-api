@@ -146,4 +146,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/examenes/{examen}/iniciar', [IntentoExamenController::class, 'iniciar']);
     Route::get('/intentos/{intento}', [IntentoExamenController::class, 'show']);
     Route::put('/intentos/{intento}/respuestas', [IntentoExamenController::class, 'guardarRespuestas']);
+    Route::post('/intentos/{intento}/enviar', [IntentoExamenController::class, 'enviar']);
 });
