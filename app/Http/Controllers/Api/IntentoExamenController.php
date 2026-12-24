@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Enums\EstadoActividad;
 use App\Enums\EstadoIntento;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Intentos\GuardarRespuestasRequest;
 use App\Http\Resources\IntentoExamenResource;
 use App\Http\Resources\PreguntaAlumnoResource;
 use App\Models\Actividad;
@@ -143,6 +144,65 @@ class IntentoExamenController extends Controller
                 'contestadas' => $contestadas,
                 'preguntas' => $lista,
             ],
+        ]);
+    }
+
+    /**
+     * Guardar mis respuestas
+     *
+     * Guarda una o varias respuestas mientras el alumno avanza en el examen. Si
+     * la pregunta ya tenía respuesta, la cambia; las que no se mandan se quedan
+     * igual. Si el intento ya se envió o se acabó el tiempo, responde 409 y no
+     * guarda nada.
+     */
+    public function guardarRespuestas(GuardarRespuestasRequest $request, IntentoExamen $intento): JsonResponse
+    {
+        $nuevas = $request->validated('respuestas');
+
+        $contestadas = DB::transaction(function () use ($intento, $nuevas) {
+            // lockForUpdate hace esperar a otro guardado del mismo intento, para
+            // que dos guardados casi al mismo tiempo no se borren entre sí.
+            $intentoActual = IntentoExamen::whereKey($intento->id)->lockForUpdate()->first();
+
+            if ($intentoActual->estado !== EstadoIntento::EnCurso) {
+                abort(409, 'Este examen ya se envió: no puedes cambiar tus respuestas.');
+            }
+
+            // * Se revisa aquí porque el envío automático puede tardar hasta un minuto.
+            if (now()->greaterThanOrEqualTo(RelojIntento::expiraEn($intentoActual))) {
+                abort(409, 'Se acabó el tiempo del examen: ya no puedes guardar respuestas.');
+            }
+
+            $documento = RespuestaExamen::firstOrNew(['intento_id' => $intentoActual->id]);
+
+            // Se acomodan por id de pregunta para cambiar solo las que se mandaron.
+            $porPregunta = [];
+
+            foreach ($documento->respuestas as $guardada) {
+                $porPregunta[$guardada['pregunta_id']] = $guardada;
+            }
+
+            foreach ($nuevas as $nueva) {
+                $porPregunta[$nueva['pregunta_id']] = [
+                    'pregunta_id' => $nueva['pregunta_id'],
+                    'respuesta' => $nueva['respuesta'],
+                ];
+            }
+
+            // array_values quita los ids de las llaves: MongoDB debe recibir una lista.
+            $documento->respuestas = array_values($porPregunta);
+            $documento->save();
+
+            return count($porPregunta);
+        });
+
+        $expiraEn = RelojIntento::expiraEn($intento);
+
+        return response()->json([
+            'message' => 'Respuestas guardadas.',
+            'contestadas' => $contestadas,
+            'expira_en' => $expiraEn,
+            'segundos_restantes' => max(0, (int) now()->diffInSeconds($expiraEn, false)),
         ]);
     }
 }

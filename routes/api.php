@@ -145,4 +145,5 @@ Route::middleware('auth:sanctum')->group(function () {
     // El alumno presenta un examen (HU-39).
     Route::post('/examenes/{examen}/iniciar', [IntentoExamenController::class, 'iniciar']);
     Route::get('/intentos/{intento}', [IntentoExamenController::class, 'show']);
+    Route::put('/intentos/{intento}/respuestas', [IntentoExamenController::class, 'guardarRespuestas']);
 });
