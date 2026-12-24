@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Enums\EstadoIntento;
+use App\Models\Actividad;
 use App\Models\IntentoExamen;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -39,6 +41,21 @@ class RelojIntento
         }
 
         return Carbon::createFromTimestamp($timestamp, config('app.timezone'));
+    }
+
+    /**
+     * Vuelve a fijar la hora de los intentos en curso de un examen. Se usa
+     * cuando el docente cambia la fecha de cierre.
+     */
+    public static function actualizarDelExamen(Actividad $examen): void
+    {
+        $intentos = IntentoExamen::where('actividad_id', $examen->id)
+            ->where('estado', EstadoIntento::EnCurso)
+            ->get();
+
+        foreach ($intentos as $intento) {
+            self::fijar($intento);
+        }
     }
 
     /**

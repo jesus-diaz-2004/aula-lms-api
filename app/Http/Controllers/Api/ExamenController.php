@@ -12,6 +12,7 @@ use App\Http\Resources\ExamenResource;
 use App\Models\Actividad;
 use App\Models\Curso;
 use App\Models\Pregunta;
+use App\Services\RelojIntento;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
@@ -102,6 +103,9 @@ class ExamenController extends Controller
             'resultado_inmediato' => $request->boolean('resultado_inmediato'),
             'mostrar_respuestas' => $request->boolean('mostrar_respuestas'),
         ]);
+
+        // * Si cambió la fecha de cierre, también cambia cuándo termina quien lo está presentando.
+        RelojIntento::actualizarDelExamen($examen);
 
         return response()->json([
             'message' => 'Examen actualizado.',

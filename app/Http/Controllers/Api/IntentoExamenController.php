@@ -12,6 +12,7 @@ use App\Models\Actividad;
 use App\Models\IntentoExamen;
 use App\Models\Pregunta;
 use App\Models\RespuestaExamen;
+use App\Services\EnvioIntento;
 use App\Services\RelojIntento;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
@@ -220,29 +221,11 @@ class IntentoExamenController extends Controller
             abort(404);
         }
 
-        $intentoEnviado = DB::transaction(function () use ($intento) {
-            // lockForUpdate espera a que termine un guardado de respuestas en
-            // proceso, para que el examen no se envíe sin ellas.
-            $intentoActual = IntentoExamen::whereKey($intento->id)->lockForUpdate()->first();
+        $intentoEnviado = EnvioIntento::enviar($intento);
 
-            if ($intentoActual->estado !== EstadoIntento::EnCurso) {
-                abort(409, 'Este examen ya se envió.');
-            }
-
-            $enviadoEn = now();
-            $expiraEn = RelojIntento::expiraEn($intentoActual);
-
-            // * Si el tiempo ya se acabó, cuenta como enviado justo al terminar.
-            if ($enviadoEn->greaterThan($expiraEn)) {
-                $enviadoEn = $expiraEn;
-            }
-
-            $intentoActual->estado = EstadoIntento::Enviado;
-            $intentoActual->enviado_en = $enviadoEn;
-            $intentoActual->save();
-
-            return $intentoActual;
-        });
+        if ($intentoEnviado === null) {
+            abort(409, 'Este examen ya se envió.');
+        }
 
         $contestadas = 0;
         $documento = RespuestaExamen::where('intento_id', $intentoEnviado->id)->first();
