@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\EstadoIntento;
+use App\Jobs\CalificarIntento;
 use App\Models\IntentoExamen;
 use Illuminate\Support\Facades\DB;
 
@@ -13,7 +14,8 @@ use Illuminate\Support\Facades\DB;
 class EnvioIntento
 {
     /**
-     * Termina el intento con las respuestas que ya están guardadas.
+     * Termina el intento con las respuestas que ya están guardadas y lo manda a
+     * calificar en segundo plano.
      *
      * Devuelve el intento enviado, o null si ya se había enviado antes.
      */
@@ -39,6 +41,10 @@ class EnvioIntento
             $intentoActual->estado = EstadoIntento::Enviado;
             $intentoActual->enviado_en = $enviadoEn;
             $intentoActual->save();
+
+            // ! afterCommit espera a que el envío quede guardado. Sin esto, se podría
+            // intentar calificar cuando todavía aparece en curso.
+            CalificarIntento::dispatch($intentoActual)->afterCommit();
 
             return $intentoActual;
         });
