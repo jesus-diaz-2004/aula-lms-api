@@ -12,12 +12,14 @@ use App\Models\Actividad;
 use App\Models\IntentoExamen;
 use App\Models\Pregunta;
 use App\Models\RespuestaExamen;
+use App\Models\Usuario;
 use App\Services\EnvioIntento;
 use App\Services\RelojIntento;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 #[Group('Evaluación', weight: 8)]
 class IntentoExamenController extends Controller
@@ -29,25 +31,50 @@ class IntentoExamenController extends Controller
      * el tiempo con el reloj del servidor. El intento termina al acabarse la
      * duración o al cerrar el examen, lo que pase primero; `expira_en` dice
      * cuándo y `segundos_restantes` cuánto falta.
+     *
+     * Solo lo inicia un alumno activo del grupo (si no, 403). Si el examen
+     * todavía no abre o ya cerró, responde 422. Si ya usó todos sus intentos,
+     * responde 409. Si tiene un intento en curso, también responde 409 y manda
+     * `intento_id` para continuarlo.
      */
     public function iniciar(Request $request, Actividad $examen): JsonResponse
     {
-        // TODO: HU-39 T7 revisar que sea alumno activo del grupo, la ventana, los intentos disponibles y un solo intento en curso.
+        Gate::authorize('presentarExamenes', $examen->curso);
 
         // * A un alumno, un examen en borrador se le contesta igual que si no existiera.
         if ($examen->estado !== EstadoActividad::Publicada) {
             abort(404);
         }
 
-        $alumno = $request->user();
+        $this->revisarQueEsteAbierto($examen);
 
-        $ultimoNumero = IntentoExamen::where('actividad_id', $examen->id)
-            ->where('alumno_id', $alumno->id)
-            ->max('numero');
+        $alumno = $request->user();
+        $this->enviarIntentoVencido($examen, $alumno);
 
         // El intento y su documento de respuestas se crean juntos: si MongoDB
         // falla, el intento tampoco se guarda.
-        $intento = DB::transaction(function () use ($examen, $alumno, $ultimoNumero) {
+        $intento = DB::transaction(function () use ($examen, $alumno) {
+            // lockForUpdate hace esperar al segundo clic si el alumno presiona
+            // "Iniciar" dos veces, para que no se creen dos intentos.
+            Usuario::whereKey($alumno->id)->lockForUpdate()->first();
+
+            $enCurso = $this->buscarIntentoEnCurso($examen, $alumno);
+
+            if ($enCurso !== null) {
+                abort(response()->json([
+                    'message' => 'Ya tienes un intento en curso de este examen.',
+                    'intento_id' => $enCurso->id,
+                ], 409));
+            }
+
+            $ultimoNumero = (int) IntentoExamen::where('actividad_id', $examen->id)
+                ->where('alumno_id', $alumno->id)
+                ->max('numero');
+
+            if ($ultimoNumero >= $examen->intentos_maximos) {
+                abort(409, 'Ya usaste todos tus intentos de este examen.');
+            }
+
             $intento = IntentoExamen::create([
                 'actividad_id' => $examen->id,
                 'alumno_id' => $alumno->id,
@@ -240,5 +267,48 @@ class IntentoExamenController extends Controller
             'total_preguntas' => Pregunta::where('actividad_id', $intentoEnviado->actividad_id)->count(),
             'contestadas' => $contestadas,
         ]);
+    }
+
+    /**
+     * El examen solo se puede iniciar entre su apertura y su cierre; si no,
+     * responde 422.
+     */
+    private function revisarQueEsteAbierto(Actividad $examen): void
+    {
+        $ahora = now();
+
+        if ($ahora->lessThan($examen->abre_en)) {
+            abort(422, 'Este examen todavía no abre.');
+        }
+
+        if ($ahora->greaterThanOrEqualTo($examen->fecha_limite)) {
+            abort(422, 'Este examen ya cerró.');
+        }
+    }
+
+    /**
+     * Envía el intento anterior si ya se le acabó el tiempo. El envío
+     * automático puede tardar hasta un minuto, y mientras tanto el alumno no
+     * podría iniciar otro.
+     */
+    private function enviarIntentoVencido(Actividad $examen, Usuario $alumno): void
+    {
+        $enCurso = $this->buscarIntentoEnCurso($examen, $alumno);
+
+        if ($enCurso === null) {
+            return;
+        }
+
+        if (now()->greaterThanOrEqualTo(RelojIntento::expiraEn($enCurso))) {
+            EnvioIntento::enviar($enCurso);
+        }
+    }
+
+    private function buscarIntentoEnCurso(Actividad $examen, Usuario $alumno): ?IntentoExamen
+    {
+        return IntentoExamen::where('actividad_id', $examen->id)
+            ->where('alumno_id', $alumno->id)
+            ->where('estado', EstadoIntento::EnCurso)
+            ->first();
     }
 }

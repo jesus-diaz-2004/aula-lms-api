@@ -176,6 +176,15 @@ class CursoPolicy
         return $this->esSuAlumno($actor, $curso);
     }
 
+    /**
+     * Quién puede presentar los exámenes de un curso. Solo los alumnos activos
+     * de su grupo.
+     */
+    public function presentarExamenes(Usuario $actor, Curso $curso): bool
+    {
+        return $this->esSuAlumno($actor, $curso);
+    }
+
     public function viewAny(Usuario $actor): bool
     {
         return $actor->rol === Rol::Administrador;
