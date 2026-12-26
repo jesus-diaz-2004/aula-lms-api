@@ -144,6 +144,28 @@ services:
     networks:
       - taller_net
 
+  # Ejecuta las tareas programadas en routes/console.php.
+  scheduler:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+      target: development
+    image: taller-laravel/app:dev
+    container_name: taller_scheduler
+    restart: unless-stopped
+    command: php artisan schedule:work
+    working_dir: /var/www/html
+    volumes:
+      - .:/var/www/html:cached
+      - vendor-data:/var/www/html/vendor
+    environment:
+      <<: *app-env
+    depends_on:
+      - app
+      - redis
+    networks:
+      - taller_net
+
 networks:
   taller_net:
     driver: bridge
