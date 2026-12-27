@@ -151,4 +151,5 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // El alumno ve cómo le fue en un examen (HU-41).
     Route::get('/examenes/{examen}/mi-resultado', [MiResultadoController::class, 'show']);
+    Route::get('/examenes/{examen}/mi-revision', [MiResultadoController::class, 'revision']);
 });

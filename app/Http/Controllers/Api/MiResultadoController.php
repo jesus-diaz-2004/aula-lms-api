@@ -6,9 +6,12 @@ use App\Enums\EstadoActividad;
 use App\Enums\EstadoCalificacion;
 use App\Enums\EstadoIntento;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\PreguntaAlumnoResource;
 use App\Models\Actividad;
 use App\Models\Calificacion;
 use App\Models\IntentoExamen;
+use App\Models\Pregunta;
+use App\Models\RespuestaExamen;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -76,6 +79,84 @@ class MiResultadoController extends Controller
                 'puntaje_maximo' => $examen->puntaje_maximo,
                 'comentarios' => $comentarios,
                 'publicada_en' => $publicadaEn,
+            ],
+        ]);
+    }
+
+    /**
+     * Revisar mis respuestas de un examen
+     *
+     * Devuelve las preguntas en orden, cada una con la respuesta del alumno
+     * (`null` si no la contestó) y la respuesta correcta. Si hizo varios
+     * intentos, muestra el de mayor puntaje.
+     *
+     * Solo lo ve un alumno activo del grupo, y solo si el docente permitió ver
+     * las respuestas (si no, 403). Antes de que cierre el examen responde 422, y
+     * si el alumno no tiene un intento calificado, 409.
+     */
+    public function revision(Request $request, Actividad $examen): JsonResponse
+    {
+        Gate::authorize('verMiCalificacion', $examen->curso);
+
+        // * A un alumno, un examen en borrador se le contesta igual que si no existiera.
+        if ($examen->estado !== EstadoActividad::Publicada) {
+            abort(404);
+        }
+
+        if (! $examen->mostrar_respuestas) {
+            abort(403, 'El docente no permitió ver las respuestas de este examen.');
+        }
+
+        // ! Antes del cierre, otros alumnos todavía pueden estar contestando.
+        if (now()->lessThan($examen->fecha_limite)) {
+            abort(422, 'Podrás ver las respuestas cuando cierre el examen.');
+        }
+
+        // * El de mayor puntaje es el que cuenta para la calificación. Si hay empate, el primero.
+        $intento = IntentoExamen::where('actividad_id', $examen->id)
+            ->where('alumno_id', $request->user()->id)
+            ->where('estado', EstadoIntento::Calificado)
+            ->orderByDesc('puntaje_total')
+            ->orderBy('numero')
+            ->first();
+
+        if ($intento === null) {
+            abort(409, 'Todavía no tienes un intento calificado de este examen.');
+        }
+
+        // Las respuestas del alumno, por id de pregunta, para buscarlas rápido.
+        $guardadas = [];
+        $documento = RespuestaExamen::where('intento_id', $intento->id)->first();
+
+        if ($documento !== null) {
+            foreach ($documento->respuestas as $respuesta) {
+                $guardadas[$respuesta['pregunta_id']] = $respuesta['respuesta'];
+            }
+        }
+
+        $preguntas = Pregunta::where('actividad_id', $examen->id)->orderBy('orden')->get();
+        $lista = [];
+
+        foreach ($preguntas as $pregunta) {
+            $fila = (new PreguntaAlumnoResource($pregunta))->toArray($request);
+            $fila['respuesta'] = null;
+
+            // * Se busca con array_key_exists porque false también es una respuesta.
+            if (array_key_exists($pregunta->id, $guardadas)) {
+                $fila['respuesta'] = $guardadas[$pregunta->id];
+            }
+
+            $fila['respuesta_correcta'] = $pregunta->respuesta_correcta;
+            $lista[] = $fila;
+        }
+
+        return response()->json([
+            'data' => [
+                'examen_id' => $examen->id,
+                'titulo' => $examen->titulo,
+                // 1 para el primer intento, 2 para el segundo, etc.
+                'intento_numero' => $intento->numero,
+                'preguntas' => $lista,
             ],
         ]);
     }
