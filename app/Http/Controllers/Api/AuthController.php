@@ -22,6 +22,8 @@ class AuthController extends Controller
      * Devuelve un token para usar en las demás rutas. El NIP distingue
      * mayúsculas y minúsculas. Si el número de cuenta o el NIP están mal
      * responde 401 sin decir cuál falló; si la cuenta está desactivada, 403.
+     * Después de varios intentos fallidos responde 429 y hay que esperar un
+     * minuto; el encabezado Retry-After dice cuántos segundos faltan.
      *
      * @unauthenticated
      */
