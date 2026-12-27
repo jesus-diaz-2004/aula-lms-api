@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\MiResultadoController;
 use App\Http\Controllers\Api\MisCursosController;
 use App\Http\Controllers\Api\MisPendientesController;
 use App\Http\Controllers\Api\PreguntaController;
+use App\Http\Controllers\Api\ResultadoExamenController;
 use App\Http\Controllers\Api\RubroController;
 use App\Http\Controllers\Api\SeccionController;
 use App\Http\Controllers\Api\SemestreController;
@@ -152,4 +153,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // El alumno ve cómo le fue en un examen (HU-41).
     Route::get('/examenes/{examen}/mi-resultado', [MiResultadoController::class, 'show']);
     Route::get('/examenes/{examen}/mi-revision', [MiResultadoController::class, 'revision']);
+
+    // Los resultados de todo el grupo (HU-42).
+    Route::get('/examenes/{examen}/resultados', [ResultadoExamenController::class, 'index']);
 });
