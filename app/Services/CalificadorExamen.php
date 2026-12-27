@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Enums\EstadoCalificacion;
 use App\Enums\EstadoIntento;
+use App\Models\Calificacion;
 use App\Models\IntentoExamen;
 use App\Models\Pregunta;
 use App\Models\RespuestaExamen;
@@ -10,19 +12,27 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Califica un intento de examen: compara las respuestas del alumno con las
- * correctas y suma los puntos.
+ * correctas, suma los puntos y guarda la calificación del alumno.
  */
 class CalificadorExamen
 {
     /**
-     * Califica el intento y guarda su puntaje. Si ya estaba calificado no lo
-     * cambia, y si el alumno sigue contestando no lo califica.
+     * Califica el intento, guarda su puntaje y actualiza la calificación del
+     * alumno. Si ya estaba calificado no cambia nada, y si el alumno sigue
+     * contestando no lo califica.
      */
     public static function calificar(IntentoExamen $intento): IntentoExamen
     {
         return DB::transaction(function () use ($intento) {
-            // lockForUpdate evita que el mismo intento se califique dos veces a la vez.
-            $intentoActual = IntentoExamen::whereKey($intento->id)->lockForUpdate()->first();
+            // lockForUpdate evita calificar dos intentos del mismo alumno a la vez:
+            // así siempre se compara con el puntaje de todos los demás.
+            $intentos = IntentoExamen::where('actividad_id', $intento->actividad_id)
+                ->where('alumno_id', $intento->alumno_id)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            $intentoActual = $intentos->find($intento->id);
 
             if ($intentoActual->estado !== EstadoIntento::Enviado) {
                 return $intentoActual;
@@ -46,8 +56,68 @@ class CalificadorExamen
             $intentoActual->estado = EstadoIntento::Calificado;
             $intentoActual->save();
 
+            self::guardarCalificacion($intentoActual, self::mejorPuntaje($intentos));
+
             return $intentoActual;
         });
+    }
+
+    /**
+     * El puntaje más alto entre los intentos que ya están calificados.
+     */
+    public static function mejorPuntaje(iterable $intentos): float
+    {
+        $mejor = 0;
+
+        foreach ($intentos as $intento) {
+            if ($intento->estado !== EstadoIntento::Calificado) {
+                continue;
+            }
+
+            if ((float) $intento->puntaje_total > $mejor) {
+                $mejor = (float) $intento->puntaje_total;
+            }
+        }
+
+        return $mejor;
+    }
+
+    /**
+     * Crea la calificación del alumno en el examen, o le cambia el puntaje si ya
+     * la tenía.
+     */
+    private static function guardarCalificacion(IntentoExamen $intento, float $puntaje): void
+    {
+        $calificacion = Calificacion::where('actividad_id', $intento->actividad_id)
+            ->where('alumno_id', $intento->alumno_id)
+            ->lockForUpdate()
+            ->first();
+
+        if ($calificacion !== null) {
+            // ! La calificación que puso el docente a mano no se cambia.
+            if ($calificacion->calificada_por !== null) {
+                return;
+            }
+
+            // * El estado no se toca: el docente pudo publicarla u ocultarla.
+            $calificacion->puntaje = $puntaje;
+            $calificacion->save();
+
+            return;
+        }
+
+        $calificacion = new Calificacion;
+        $calificacion->actividad_id = $intento->actividad_id;
+        $calificacion->alumno_id = $intento->alumno_id;
+        $calificacion->puntaje = $puntaje;
+
+        // Si el examen no muestra el resultado al terminar, se queda como borrador.
+        if ($intento->actividad->resultado_inmediato) {
+            $calificacion->estado = EstadoCalificacion::Publicada;
+            $calificacion->publicada_en = now();
+        }
+
+        $calificacion->save();
     }
 
     /**
