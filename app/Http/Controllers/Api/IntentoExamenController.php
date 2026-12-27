@@ -112,7 +112,8 @@ class IntentoExamenController extends Controller
      * Devuelve las preguntas del examen en orden, sin la respuesta correcta,
      * cada una con la respuesta que el alumno ya guardó (o null). También
      * devuelve cuándo termina el intento y cuántos segundos le quedan, para
-     * continuar donde iba si salió y volvió. Solo lo ve el alumno del intento.
+     * continuar donde iba si salió y volvió. Solo lo ve el alumno del intento,
+     * mientras siga activo en el grupo (si no, 403).
      */
     public function show(Request $request, IntentoExamen $intento): JsonResponse
     {
@@ -120,6 +121,9 @@ class IntentoExamenController extends Controller
         if ($intento->alumno_id !== $request->user()->id) {
             abort(404);
         }
+
+        // ! Si lo dieron de baja del grupo, ya no puede entrar a su examen.
+        Gate::authorize('presentarExamenes', $intento->actividad->curso);
 
         $examen = $intento->actividad;
         $preguntas = Pregunta::where('actividad_id', $examen->id)->orderBy('orden')->get();
@@ -181,7 +185,7 @@ class IntentoExamenController extends Controller
      * Guarda una o varias respuestas mientras el alumno avanza en el examen. Si
      * la pregunta ya tenía respuesta, la cambia; las que no se mandan se quedan
      * igual. Si el intento ya se envió o se acabó el tiempo, responde 409 y no
-     * guarda nada.
+     * guarda nada. Si lo dieron de baja del grupo, responde 403.
      */
     public function guardarRespuestas(GuardarRespuestasRequest $request, IntentoExamen $intento): JsonResponse
     {
@@ -239,7 +243,8 @@ class IntentoExamenController extends Controller
      *
      * Termina el intento con las respuestas que ya están guardadas; después no
      * se puede cambiar nada. Devuelve cuántas preguntas se contestaron. Si el
-     * intento ya se había enviado, responde 409.
+     * intento ya se había enviado, responde 409. Si lo dieron de baja del
+     * grupo, responde 403.
      */
     public function enviar(Request $request, IntentoExamen $intento): JsonResponse
     {
@@ -247,6 +252,9 @@ class IntentoExamenController extends Controller
         if ($intento->alumno_id !== $request->user()->id) {
             abort(404);
         }
+
+        // ! Si lo dieron de baja del grupo, ya no puede entrar a su examen.
+        Gate::authorize('presentarExamenes', $intento->actividad->curso);
 
         $intentoEnviado = EnvioIntento::enviar($intento);
 

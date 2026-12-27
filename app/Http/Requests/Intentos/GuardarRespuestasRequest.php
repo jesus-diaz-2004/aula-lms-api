@@ -21,7 +21,8 @@ class GuardarRespuestasRequest extends FormRequest
             abort(404);
         }
 
-        return true;
+        // ! Si lo dieron de baja del grupo, ya no puede contestar.
+        return $this->user()->can('presentarExamenes', $this->route('intento')->actividad->curso);
     }
 
     /**
