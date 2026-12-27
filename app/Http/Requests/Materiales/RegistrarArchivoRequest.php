@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Materiales;
 
 use App\Models\Curso;
+use App\Rules\NombreArchivo;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -49,7 +50,7 @@ class RegistrarArchivoRequest extends FormRequest
     /**
      * Reglas del archivo. Las reutilizan el reemplazo de archivos y las entregas.
      *
-     * @return array<int, string>
+     * @return array<int, string|ValidationRule>
      */
     public static function reglasArchivo(): array
     {
@@ -63,6 +64,7 @@ class RegistrarArchivoRequest extends FormRequest
             'extensions:'.$lista,
             // ! Revisa el contenido real: un programa renombrado a .pdf no pasa.
             'mimes:'.$lista,
+            new NombreArchivo,
         ];
     }
 
