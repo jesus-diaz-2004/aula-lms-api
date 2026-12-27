@@ -47,43 +47,25 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Bloquea el login por un rato después de varios intentos fallidos. Se usa
-     * en la ruta con ->middleware('throttle:login').
+     * Frena a quien prueba muchas cuentas desde la misma IP. Se usa en la ruta
+     * con ->middleware('throttle:login'). El límite de cada cuenta está en
+     * LimiteLogin.
      */
     private function limitarLogin(): void
     {
         RateLimiter::for('login', function (Request $request) {
-            $cuenta = $request->input('numero_cuenta');
-
-            // Si mandan una lista en lugar de texto, no se puede usar en la clave.
-            if (! is_scalar($cuenta)) {
-                $cuenta = '';
-            }
-
-            // * Solo cuentan los fallidos: 401 es número de cuenta o NIP incorrectos.
-            $soloFallidos = function ($respuesta) {
-                return $respuesta->getStatusCode() === 401;
-            };
-
-            $bloqueado = function (Request $request, array $headers) {
-                return response()->json([
-                    'message' => 'Demasiados intentos fallidos. Espera un minuto y vuelve a intentarlo.',
-                ], 429, $headers);
-            };
-
-            return [
-                // Protege una cuenta: 5 fallos por minuto desde la misma IP.
-                Limit::perMinute(5)
-                    ->by('cuenta:'.$request->ip().':'.$cuenta)
-                    ->after($soloFallidos)
-                    ->response($bloqueado),
-                // Frena a quien prueba muchas cuentas. Es más alto porque toda la
-                // facultad puede salir a internet con la misma IP.
-                Limit::perMinute(100)
-                    ->by('ip:'.$request->ip())
-                    ->after($soloFallidos)
-                    ->response($bloqueado),
-            ];
+            // * Es alto porque toda la facultad puede salir a internet con la misma IP.
+            return Limit::perMinute(100)
+                ->by($request->ip())
+                // Solo cuentan los fallidos: 401 es número de cuenta o NIP incorrectos.
+                ->after(function ($respuesta) {
+                    return $respuesta->getStatusCode() === 401;
+                })
+                ->response(function (Request $request, array $headers) {
+                    return response()->json([
+                        'message' => 'Demasiados intentos fallidos. Espera un minuto y vuelve a intentarlo.',
+                    ], 429, $headers);
+                });
         });
     }
 }

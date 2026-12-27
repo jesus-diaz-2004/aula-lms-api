@@ -7,6 +7,7 @@ use App\Http\Requests\Auth\CambiarNipRequest;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Resources\UsuarioResource;
 use App\Models\Usuario;
+use App\Services\LimiteLogin;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,20 +23,34 @@ class AuthController extends Controller
      * Devuelve un token para usar en las demás rutas. El NIP distingue
      * mayúsculas y minúsculas. Si el número de cuenta o el NIP están mal
      * responde 401 sin decir cuál falló; si la cuenta está desactivada, 403.
-     * Después de varios intentos fallidos responde 429 y hay que esperar un
-     * minuto; el encabezado Retry-After dice cuántos segundos faltan.
+     *
+     * Después de 5 intentos fallidos responde 429 y hay que esperar 1 minuto.
+     * Si vuelve a fallar 5 veces, la espera sube a 5, 15, 30 y 60 minutos. El
+     * encabezado Retry-After dice cuántos segundos faltan.
      *
      * @unauthenticated
      */
     public function login(LoginRequest $request): JsonResponse
     {
+        // ! Se revisa antes que el NIP: bloqueado, no entra ni con el NIP correcto.
+        $segundos = LimiteLogin::segundosRestantes($request->numero_cuenta, $request->ip());
+
+        if ($segundos > 0) {
+            return $this->responderBloqueado($segundos);
+        }
+
         $usuario = Usuario::where('numero_cuenta', $request->numero_cuenta)->first();
 
         if (! $usuario || ! Hash::check($request->nip, $usuario->nip_hash)) {
+            // * También cuenta si la cuenta no existe, para no revelar cuáles existen.
+            LimiteLogin::registrarFallo($request->numero_cuenta, $request->ip());
+
             return response()->json([
                 'message' => 'Número de cuenta o NIP incorrectos.',
             ], 401);
         }
+
+        LimiteLogin::olvidar($request->numero_cuenta, $request->ip());
 
         // Se revisa después del NIP para no revelar qué cuentas existen.
         if (! $usuario->activo) {
@@ -107,5 +122,23 @@ class AuthController extends Controller
         return response()->json([
             'message' => 'Sesión cerrada.',
         ]);
+    }
+
+    /**
+     * Le dice al usuario cuántos minutos le faltan para volver a intentar.
+     */
+    private function responderBloqueado(int $segundos): JsonResponse
+    {
+        // ceil redondea hacia arriba: 61 segundos son 2 minutos.
+        $minutos = (int) ceil($segundos / 60);
+        $espera = "{$minutos} minutos";
+
+        if ($minutos === 1) {
+            $espera = '1 minuto';
+        }
+
+        return response()->json([
+            'message' => "Demasiados intentos fallidos. Vuelve a intentarlo en {$espera}.",
+        ], 429, ['Retry-After' => $segundos]);
     }
 }
