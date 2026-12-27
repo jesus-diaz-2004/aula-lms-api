@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\MateriaController;
 use App\Http\Controllers\Api\MaterialController;
 use App\Http\Controllers\Api\MiAsistenciaController;
 use App\Http\Controllers\Api\MiCalificacionController;
+use App\Http\Controllers\Api\MiResultadoController;
 use App\Http\Controllers\Api\MisCursosController;
 use App\Http\Controllers\Api\MisPendientesController;
 use App\Http\Controllers\Api\PreguntaController;
@@ -147,4 +148,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/intentos/{intento}', [IntentoExamenController::class, 'show']);
     Route::put('/intentos/{intento}/respuestas', [IntentoExamenController::class, 'guardarRespuestas']);
     Route::post('/intentos/{intento}/enviar', [IntentoExamenController::class, 'enviar']);
+
+    // El alumno ve cómo le fue en un examen (HU-41).
+    Route::get('/examenes/{examen}/mi-resultado', [MiResultadoController::class, 'show']);
 });
