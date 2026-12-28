@@ -22,7 +22,7 @@ class RegistrarTareaRequest extends FormRequest
     {
         return [
             'titulo' => ['required', 'string', 'max:150'],
-            // HTML que escribe el docente; se limpia en after().
+            // HTML que escribe el docente; se limpia antes de guardarse.
             'instrucciones' => ['nullable', 'string', 'max:'.LimpiadorHtml::MAX_CARACTERES],
             'rubro_id' => [
                 'required',
@@ -30,7 +30,7 @@ class RegistrarTareaRequest extends FormRequest
                 // * Solo un rubro de este mismo curso.
                 Rule::exists('rubros', 'id')->where('curso_id', $this->route('curso')->id),
             ],
-            // La columna guarda hasta 999.99 con dos decimales.
+            // Hasta 999.99, con dos decimales.
             'puntaje_maximo' => ['required', 'numeric', 'decimal:0,2', 'gt:0', 'max:999.99'],
             'fecha_limite' => ['required', 'date'],
             'acepta_tardias' => ['sometimes', 'boolean'],

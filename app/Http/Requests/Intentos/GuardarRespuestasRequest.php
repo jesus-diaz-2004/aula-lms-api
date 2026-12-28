@@ -33,7 +33,7 @@ class GuardarRespuestasRequest extends FormRequest
         return [
             'respuestas' => ['required', 'list'],
             'respuestas.*.pregunta_id' => ['required', 'string', 'distinct:strict'],
-            // El id de la opción elegida, o true o false; se revisa en after().
+            /** @var string|bool El id de la opción elegida, o true o false en verdadero o falso. */
             'respuestas.*.respuesta' => ['required'],
         ];
     }

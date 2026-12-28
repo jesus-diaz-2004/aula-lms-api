@@ -33,16 +33,16 @@ class GuardarPreguntaRequest extends FormRequest
     {
         return [
             'tipo' => ['required', Rule::enum(TipoPregunta::class)],
-            // HTML que escribe el docente; se limpia en after().
+            // HTML que escribe el docente; se limpia antes de guardarse.
             'enunciado' => ['required', 'string', 'max:'.LimpiadorHtml::MAX_CARACTERES],
-            // Mismo límite que el puntaje máximo del examen.
+            // Mayor que 0 y hasta 999.99, con dos decimales.
             'puntos' => ['required', 'numeric', 'decimal:0,2', 'gt:0', 'max:999.99'],
             // * Solo para opción múltiple; en verdadero o falso se ignoran.
             'opciones' => ['exclude_unless:tipo,opcion_multiple', 'required', 'list', 'min:2', 'max:6'],
             // Lo elige quien manda la petición, por ejemplo "a", "b", "c".
             'opciones.*.id' => ['exclude_unless:tipo,opcion_multiple', 'required', 'string', 'alpha_num:ascii', 'max:10', 'distinct:strict'],
             'opciones.*.texto' => ['exclude_unless:tipo,opcion_multiple', 'required', 'string', 'max:5000'],
-            // El id de la opción correcta, o true o false; se revisa en after().
+            /** @var string|bool El id de la opción correcta, o true o false en verdadero o falso. */
             'respuesta_correcta' => ['required'],
         ];
     }

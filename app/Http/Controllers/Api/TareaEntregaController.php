@@ -86,13 +86,16 @@ class TareaEntregaController extends Controller
             }
 
             $fila = [
+                /** @var int */
                 'alumno_id' => $miembro->alumno_id,
                 'numero_cuenta' => $miembro->alumno->numero_cuenta,
                 'nombre' => $miembro->alumno->nombre,
                 'estado' => $estado,
-                // Los dos van vacíos si el alumno no ha entregado.
+                /** @var int|null Es null si el alumno no ha entregado. */
                 'entrega_id' => null,
+                /** @var string|null Es null si el alumno no ha entregado. */
                 'entregada_en' => null,
+                /** @var CalificacionResource|null */
                 'calificacion' => null,
             ];
 

@@ -37,6 +37,7 @@ class AsistenciaCursoController extends Controller
         Gate::authorize('consultarAsistencia', $curso);
 
         $request->validate([
+            // nombre (por defecto) o porcentaje, del más bajo al más alto.
             'orden' => ['nullable', Rule::in(['nombre', 'porcentaje'])],
         ]);
 
@@ -118,9 +119,12 @@ class AsistenciaCursoController extends Controller
             }
 
             $historial[] = [
+                /** @var int */
                 'sesion_id' => $sesion->id,
                 'fecha' => $sesion->fecha->format('Y-m-d'),
+                /** @var EstadoAsistencia */
                 'estado' => $asistencia->estado,
+                /** @var string|null */
                 'observacion' => $asistencia->observacion,
             ];
         }

@@ -39,6 +39,8 @@ class TareaController extends Controller
      * El alumno solo ve las publicadas, y en cada una su propio estado en
      * `mi_estado`: pendiente, en_curso (examen empezado sin enviar), entregada,
      * tardia (solo tareas) o calificada.
+     *
+     * @response array{data: ActividadResource[]}
      */
     public function index(Request $request, Curso $curso): JsonResponse
     {
@@ -46,6 +48,7 @@ class TareaController extends Controller
         Gate::authorize('view', $curso);
 
         $request->validate([
+            // proximas (todavía no vencen) o vencidas. Sin filtro salen todas.
             'filtro' => ['nullable', Rule::in(['proximas', 'vencidas'])],
         ], [
             'filtro.in' => 'El filtro debe ser proximas o vencidas.',

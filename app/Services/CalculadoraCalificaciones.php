@@ -137,8 +137,10 @@ class CalculadoraCalificaciones
             ];
 
             $listaRubros[] = [
+                /** @var int */
                 'id' => $rubro->id,
                 'nombre' => $rubro->nombre,
+                /** @var int */
                 'porcentaje' => $rubro->porcentaje,
                 'calificacion' => self::truncar($calificacionRubro),
             ];
@@ -152,6 +154,7 @@ class CalculadoraCalificaciones
 
         return [
             'calificacion' => self::truncar(self::curso($paraCalcular)),
+            /** @var 'parcial'|'final' */
             'tipo' => $tipo,
             'rubros' => $listaRubros,
         ];

@@ -73,15 +73,20 @@ class MiCalificacionController extends Controller
 
         foreach ($actividades as $actividad) {
             $datos = [
+                /** @var int */
                 'id' => $actividad->id,
+                /** @var int */
                 'rubro_id' => $actividad->rubro_id,
                 // tarea o examen.
                 'tipo' => $actividad->tipo->value,
                 'titulo' => $actividad->titulo,
                 'puntaje_maximo' => $actividad->puntaje_maximo,
                 'calificada' => false,
+                /** @var string|null */
                 'puntaje' => null,
+                /** @var string|null */
                 'comentarios' => null,
+                /** @var string|null */
                 'publicada_en' => null,
             ];
 

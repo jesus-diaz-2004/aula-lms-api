@@ -19,6 +19,7 @@ class ConsultarResultadosExamenRequest extends FormRequest
     public function rules(): array
     {
         return [
+            // Solo los alumnos cuyo último intento está en este estado.
             'estado' => ['nullable', Rule::in(['sin_presentar', 'en_curso', 'enviado', 'calificado'])],
             // Parte del número de cuenta o del nombre del alumno.
             'buscar' => ['nullable', 'string', 'max:100'],

@@ -22,11 +22,11 @@ class ActualizarMateriaRequest extends FormRequest
     public function rules(): array
     {
         // bail en semestre_id: si no es un número, no se busca en la base de datos.
+        // ignore() en clave: la materia puede conservar su propia clave al editarse.
         return [
             // Id del semestre al que pertenece la materia.
             'semestre_id' => ['bail', 'required', 'integer', 'exists:semestres,id'],
             // Clave de la materia en el plan de estudios. No se puede repetir.
-            // * ignore(): la materia puede conservar su propia clave al editarse.
             'clave' => ['required', 'string', 'max:20', Rule::unique('materias', 'clave')->ignore($this->route('materia'))],
             'nombre' => ['required', 'string', 'max:150'],
         ];

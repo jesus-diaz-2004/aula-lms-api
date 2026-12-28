@@ -19,6 +19,7 @@ class ConsultarEntregasRequest extends FormRequest
     public function rules(): array
     {
         return [
+            // Solo los alumnos cuya entrega está en este estado.
             'estado' => ['nullable', Rule::in(['sin_entrega', 'entregada', 'tardia', 'calificada'])],
             // Parte del número de cuenta o del nombre del alumno.
             'buscar' => ['nullable', 'string', 'max:100'],

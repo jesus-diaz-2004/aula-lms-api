@@ -2,12 +2,15 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Actividad;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * Datos de un examen que salen en el JSON. Los campos que solo usan las tareas
  * no se incluyen.
+ *
+ * @mixin Actividad
  */
 class ExamenResource extends JsonResource
 {

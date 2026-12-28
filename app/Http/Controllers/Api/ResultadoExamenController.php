@@ -84,11 +84,14 @@ class ResultadoExamenController extends Controller
             }
 
             $fila = [
+                /** @var int */
                 'alumno_id' => $miembro->alumno_id,
                 'numero_cuenta' => $miembro->alumno->numero_cuenta,
                 'nombre' => $miembro->alumno->nombre,
+                /** @var 'sin_presentar'|'en_curso'|'enviado'|'calificado' */
                 'estado' => $estado,
                 'intentos_usados' => count($susIntentos),
+                /** @var CalificacionResource|null */
                 'calificacion' => null,
             ];
 
@@ -121,8 +124,11 @@ class ResultadoExamenController extends Controller
                     'total_alumnos' => $miembros->count(),
                     'presentaron' => $presentaron,
                     'faltan' => $miembros->count() - $presentaron,
+                    /** @var float|null */
                     'promedio' => $promedio,
+                    /** @var float|null */
                     'mas_alta' => $masAlta,
+                    /** @var float|null */
                     'mas_baja' => $masBaja,
                 ],
                 'alumnos' => $alumnos,

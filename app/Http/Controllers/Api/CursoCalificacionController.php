@@ -59,6 +59,7 @@ class CursoCalificacionController extends Controller
             $resumen = CalculadoraCalificaciones::resumen($rubros, $actividades, $susCalificaciones);
 
             $alumnos[] = [
+                /** @var int */
                 'alumno_id' => $miembro->alumno_id,
                 'numero_cuenta' => $miembro->alumno->numero_cuenta,
                 'nombre' => $miembro->alumno->nombre,
@@ -78,8 +79,10 @@ class CursoCalificacionController extends Controller
 
         foreach ($rubros as $rubro) {
             $listaRubros[] = [
+                /** @var int */
                 'id' => $rubro->id,
                 'nombre' => $rubro->nombre,
+                /** @var int */
                 'porcentaje' => $rubro->porcentaje,
             ];
         }
@@ -88,7 +91,9 @@ class CursoCalificacionController extends Controller
 
         foreach ($actividades as $actividad) {
             $listaActividades[] = [
+                /** @var int */
                 'id' => $actividad->id,
+                /** @var int */
                 'rubro_id' => $actividad->rubro_id,
                 // tarea o examen.
                 'tipo' => $actividad->tipo->value,
@@ -153,8 +158,11 @@ class CursoCalificacionController extends Controller
             }
 
             $fila[] = [
+                /** @var int */
                 'actividad_id' => $actividad->id,
+                /** @var 'sin_calificar'|'borrador'|'publicada' */
                 'estado' => $estado,
+                /** @var string|null */
                 'puntaje' => $puntaje,
             ];
         }

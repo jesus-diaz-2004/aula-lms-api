@@ -2,11 +2,14 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Usuario;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * Lo mínimo de un docente que sale dentro de un curso, sin sus datos de contacto
+ *
+ * @mixin Usuario
  */
 class DocenteResumenResource extends JsonResource
 {

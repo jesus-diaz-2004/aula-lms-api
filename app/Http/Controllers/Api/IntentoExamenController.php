@@ -16,6 +16,7 @@ use App\Models\Usuario;
 use App\Services\EnvioIntento;
 use App\Services\RelojIntento;
 use Dedoc\Scramble\Attributes\Group;
+use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,8 @@ class IntentoExamenController extends Controller
      * responde 409. Si tiene un intento en curso, también responde 409 y manda
      * `intento_id` para continuarlo.
      */
+    #[Response(409, 'Ya usó todos sus intentos o tiene uno en curso. `intento_id` solo viene en el segundo caso.', type: 'array{message: string, intento_id?: int}')]
+    #[Response(422, 'El examen todavía no abre o ya cerró.', type: 'array{message: string}')]
     public function iniciar(Request $request, Actividad $examen): JsonResponse
     {
         Gate::authorize('presentarExamenes', $examen->curso);
@@ -102,6 +105,7 @@ class IntentoExamenController extends Controller
             'message' => 'Examen iniciado.',
             'intento' => new IntentoExamenResource($intento),
             'expira_en' => $expiraEn,
+            /** @var int */
             'segundos_restantes' => $segundosRestantes,
         ], 201);
     }
@@ -171,9 +175,11 @@ class IntentoExamenController extends Controller
                     'instrucciones' => $examen->instrucciones,
                 ],
                 'expira_en' => $expiraEn,
+                /** @var int */
                 'segundos_restantes' => $segundosRestantes,
                 'total_preguntas' => count($lista),
                 'contestadas' => $contestadas,
+                /** @var array<int, array{id: string, orden: int, tipo: string, enunciado: string, opciones: array<int, array{id: string, texto: string}>, puntos: float, respuesta: string|bool|null}> */
                 'preguntas' => $lista,
             ],
         ]);
@@ -187,6 +193,7 @@ class IntentoExamenController extends Controller
      * igual. Si el intento ya se envió o se acabó el tiempo, responde 409 y no
      * guarda nada. Si lo dieron de baja del grupo, responde 403.
      */
+    #[Response(409, 'El examen ya se envió o se acabó el tiempo.', type: 'array{message: string}')]
     public function guardarRespuestas(GuardarRespuestasRequest $request, IntentoExamen $intento): JsonResponse
     {
         $nuevas = $request->validated('respuestas');
@@ -234,6 +241,7 @@ class IntentoExamenController extends Controller
             'message' => 'Respuestas guardadas.',
             'contestadas' => $contestadas,
             'expira_en' => $expiraEn,
+            /** @var int */
             'segundos_restantes' => max(0, (int) now()->diffInSeconds($expiraEn, false)),
         ]);
     }

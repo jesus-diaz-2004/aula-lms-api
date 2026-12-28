@@ -19,9 +19,9 @@ class GuardarCalificacionRequest extends FormRequest
      */
     public function rules(): array
     {
+        // bail: se detiene en el primer error y sale un solo mensaje.
         return [
             // * De 0 al puntaje máximo de la actividad, con hasta dos decimales.
-            // Con bail se detiene en el primer error y sale un solo mensaje.
             'puntaje' => [
                 'bail',
                 'required',

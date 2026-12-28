@@ -26,7 +26,7 @@ class CursoResource extends JsonResource
             'clave' => $this->materia->clave,
             // Solo sale si se cargó el grupo en la consulta.
             'grupo' => new GrupoResource($this->whenLoaded('grupo')),
-            // Solo sale si se cargó en la consulta. Es null si el curso no tiene docente.
+            /** @var DocenteResumenResource|null Solo sale si se cargó en la consulta. Es null si el curso no tiene docente. */
             'docente' => $this->whenLoaded('docente', function ($docente) {
                 return new DocenteResumenResource($docente);
             }),

@@ -24,15 +24,17 @@ class MaterialResource extends JsonResource
             // texto, enlace o archivo.
             'tipo' => $this->tipo,
             'titulo' => $this->titulo,
-            // Solo en los de tipo texto; en los demás es null.
+            /** @var string|null Solo en los de tipo texto; en los demás es null. */
             'contenido' => $this->contenido,
-            // Solo en los de tipo enlace; en los demás es null.
+            /** @var string|null Solo en los de tipo enlace; en los demás es null. */
             'url' => $this->url,
             // Estos tres solo vienen en los de tipo archivo; en los demás son null.
             // ! La ruta interna no se devuelve: el archivo se descarga por la API.
+            /** @var string|null */
             'nombre_original' => $this->nombre_original,
-            // Tamaño en bytes.
+            /** @var int|null Tamaño en bytes. */
             'tamano' => $this->tamano,
+            /** @var string|null */
             'mime' => $this->mime,
             // borrador (solo lo ve el docente) o publicado.
             'estado' => $this->estado,

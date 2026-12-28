@@ -21,6 +21,7 @@ class SeccionResource extends JsonResource
             // (int) para que la documentación diga número: no puede leer los tipos de MongoDB.
             'curso_id' => (int) $this->curso_id,
             'titulo' => $this->titulo,
+            /** @var string|null */
             'descripcion' => $this->descripcion,
             // Posición en el curso: 1 es la primera.
             'orden' => (int) $this->orden,

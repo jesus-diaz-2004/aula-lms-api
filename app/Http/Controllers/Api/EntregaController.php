@@ -14,6 +14,7 @@ use App\Models\Actividad;
 use App\Models\Entrega;
 use App\Models\Usuario;
 use Dedoc\Scramble\Attributes\Group;
+use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -128,6 +129,7 @@ class EntregaController extends Controller
      * Se envía como `multipart/form-data` con **POST** y el campo
      * `_method=PUT`, porque PHP solo lee archivos enviados por POST.
      */
+    #[Response(409, 'La entrega ya está calificada.', type: 'array{message: string}')]
     public function update(ModificarEntregaRequest $request, Actividad $tarea): JsonResponse
     {
         $this->revisarQueEstePublicada($tarea);
@@ -233,6 +235,7 @@ class EntregaController extends Controller
      * Después de la fecha límite solo se puede si la tarea acepta entregas
      * tardías; si no, responde 422. Si ya está calificada, responde 409.
      */
+    #[Response(409, 'La entrega ya está calificada.', type: 'array{message: string}')]
     public function destroy(RetirarEntregaRequest $request, Actividad $tarea): JsonResponse
     {
         $this->revisarQueEstePublicada($tarea);

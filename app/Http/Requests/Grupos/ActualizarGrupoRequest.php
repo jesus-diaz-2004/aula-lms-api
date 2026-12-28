@@ -23,11 +23,11 @@ class ActualizarGrupoRequest extends FormRequest
     public function rules(): array
     {
         // bail en semestre_id: si no es un número, no se busca en la base de datos.
+        // ignore() en nombre: el grupo puede conservar su propio nombre al editarse.
         return [
             // Id del semestre que cursa el grupo.
             'semestre_id' => ['bail', 'required', 'integer', 'exists:semestres,id'],
             // Nombre del grupo, por ejemplo 3-2. No se puede repetir.
-            // * ignore(): el grupo puede conservar su propio nombre al editarse.
             'nombre' => ['required', 'string', 'max:20', Rule::unique('grupos', 'nombre')->ignore($this->route('grupo'))],
             // matutino o vespertino. Mandarlo en null quita el turno.
             'turno' => ['nullable', Rule::enum(Turno::class)],

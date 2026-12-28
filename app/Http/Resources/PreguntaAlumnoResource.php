@@ -25,7 +25,7 @@ class PreguntaAlumnoResource extends JsonResource
             // opcion_multiple o verdadero_falso.
             'tipo' => $this->tipo,
             'enunciado' => $this->enunciado,
-            // Cada una con su id y su texto. Vacía en las de verdadero o falso.
+            /** @var array<int, array{id: string, texto: string}> Cada una con su id y su texto. Vacía en las de verdadero o falso. */
             'opciones' => $this->opciones,
             'puntos' => (float) $this->puntos,
         ];

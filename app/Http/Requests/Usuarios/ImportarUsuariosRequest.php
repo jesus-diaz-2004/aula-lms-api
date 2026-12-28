@@ -21,6 +21,7 @@ class ImportarUsuariosRequest extends FormRequest
     public function rules(): array
     {
         return [
+            // Archivo CSV con la lista de docentes y administradores, de hasta 2 MB.
             'archivo' => ['required', 'file', 'extensions:csv', 'mimes:csv,txt', 'max:'.self::TAMANO_MAXIMO_KB],
         ];
     }

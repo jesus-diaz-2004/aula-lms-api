@@ -62,7 +62,9 @@ class MisPendientesController extends Controller
 
         return response()->json([
             'data' => [
+                /** @var array<int, array{id: int, tipo: string, titulo: string, abre_en: string|null, fecha_limite: string, duracion_minutos: int|null, acepta_tardias: bool, puntaje_maximo: string, curso: array{id: int, materia: string}}> */
                 'proximas' => $proximas,
+                /** @var array<int, array{id: int, tipo: string, titulo: string, abre_en: string|null, fecha_limite: string, duracion_minutos: int|null, acepta_tardias: bool, puntaje_maximo: string, curso: array{id: int, materia: string}}> */
                 'vencidas' => $vencidas,
             ],
         ]);
@@ -73,6 +75,8 @@ class MisPendientesController extends Controller
      * ha entregado.
      *
      * ! Solo lleva textos, números y listas: es lo que se puede guardar en la caché.
+     * * Si cambia algún campo, actualiza también los tipos de `proximas` y `vencidas`:
+     * la documentación no puede ver lo que sale de la caché.
      */
     private function buscarSinEntregar(int $alumnoId): array
     {

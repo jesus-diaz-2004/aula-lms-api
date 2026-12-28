@@ -24,7 +24,7 @@ class ActualizarExamenRequest extends RegistrarExamenRequest
         return [
             // Es PUT: se mandan todos los campos aunque solo cambie uno.
             'titulo' => ['required', 'string', 'max:150'],
-            // HTML que escribe el docente; se limpia en after().
+            // HTML que escribe el docente; se limpia antes de guardarse.
             'instrucciones' => ['nullable', 'string', 'max:'.LimpiadorHtml::MAX_CARACTERES],
             'rubro_id' => [
                 'required',
@@ -32,7 +32,7 @@ class ActualizarExamenRequest extends RegistrarExamenRequest
                 // * Solo un rubro del curso del examen.
                 Rule::exists('rubros', 'id')->where('curso_id', $examen->curso_id),
             ],
-            // La columna guarda hasta 999.99 con dos decimales.
+            // Hasta 999.99, con dos decimales.
             'puntaje_maximo' => ['required', 'numeric', 'decimal:0,2', 'gt:0', 'max:999.99'],
             'abre_en' => ['required', 'date'],
             // Cuándo cierra el examen.

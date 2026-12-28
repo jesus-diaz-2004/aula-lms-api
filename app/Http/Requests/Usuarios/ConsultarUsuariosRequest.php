@@ -22,8 +22,11 @@ class ConsultarUsuariosRequest extends FormRequest
     public function rules(): array
     {
         return [
+            // Parte del número de cuenta o del nombre.
             'buscar' => ['nullable', 'string', 'max:100'],
+            // Solo los usuarios con este rol.
             'rol' => ['nullable', Rule::enum(Rol::class)],
+            // activo o inactivo. Sin filtro salen todos.
             'estado' => ['nullable', 'in:activo,inactivo'],
         ];
     }

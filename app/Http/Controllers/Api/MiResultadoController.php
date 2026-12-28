@@ -72,9 +72,12 @@ class MiResultadoController extends Controller
 
         return response()->json([
             'data' => [
+                /** @var int */
                 'examen_id' => $examen->id,
                 'titulo' => $examen->titulo,
+                /** @var 'calificado'|'pendiente'|'sin_enviar' */
                 'estado' => $estado,
+                /** @var string|null Texto con dos decimales, por ejemplo "8.50". */
                 'puntaje' => $puntaje,
                 'puntaje_maximo' => $examen->puntaje_maximo,
                 'comentarios' => $comentarios,
@@ -152,10 +155,12 @@ class MiResultadoController extends Controller
 
         return response()->json([
             'data' => [
+                /** @var int */
                 'examen_id' => $examen->id,
                 'titulo' => $examen->titulo,
                 // 1 para el primer intento, 2 para el segundo, etc.
                 'intento_numero' => $intento->numero,
+                /** @var array<int, array{id: string, orden: int, tipo: string, enunciado: string, opciones: array<int, array{id: string, texto: string}>, puntos: float, respuesta: string|bool|null, respuesta_correcta: string|bool}> */
                 'preguntas' => $lista,
             ],
         ]);

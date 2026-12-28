@@ -19,8 +19,9 @@ class CambiarEstadoMateriaRequest extends FormRequest
      */
     public function rules(): array
     {
+        // bail: si una regla falla, no revisa las demás y da un solo mensaje.
         return [
-            // bail: si una regla falla, no revisa las demás y da un solo mensaje.
+            // true para activarla, false para desactivarla.
             'activa' => ['bail', 'required', 'boolean'],
         ];
     }

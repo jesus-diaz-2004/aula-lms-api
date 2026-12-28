@@ -74,11 +74,14 @@ class MiAsistenciaController extends Controller
             }
 
             $resultado[] = [
+                /** @var int */
                 'sesion_id' => $sesion->id,
                 'fecha' => $sesion->fecha->format('Y-m-d'),
+                /** @var string|null */
                 'tema' => $sesion->tema,
-                // presente, ausente, retardo o justificado.
+                /** @var EstadoAsistencia */
                 'estado' => $asistencia->estado,
+                /** @var string|null */
                 'observacion' => $asistencia->observacion,
             ];
         }

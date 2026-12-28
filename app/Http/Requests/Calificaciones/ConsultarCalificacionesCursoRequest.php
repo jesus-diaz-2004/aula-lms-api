@@ -21,6 +21,7 @@ class ConsultarCalificacionesCursoRequest extends FormRequest
         return [
             // Parte del número de cuenta o del nombre del alumno.
             'buscar' => ['nullable', 'string', 'max:100'],
+            // nombre (por defecto) o calificacion, de la más baja a la más alta.
             'orden' => ['nullable', Rule::in(['nombre', 'calificacion'])],
         ];
     }

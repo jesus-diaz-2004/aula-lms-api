@@ -28,9 +28,9 @@ class PreguntaResource extends JsonResource
             'tipo' => $this->tipo,
             // HTML ya limpio, igual que el texto de las opciones.
             'enunciado' => $this->enunciado,
-            // Cada una con su id y su texto. Vacía en las de verdadero o falso.
+            /** @var array<int, array{id: string, texto: string}> Cada una con su id y su texto. Vacía en las de verdadero o falso. */
             'opciones' => $this->opciones,
-            // El id de la opción correcta, o true o false.
+            /** @var string|bool El id de la opción correcta, o true o false. */
             'respuesta_correcta' => $this->respuesta_correcta,
             'puntos' => (float) $this->puntos,
         ];
