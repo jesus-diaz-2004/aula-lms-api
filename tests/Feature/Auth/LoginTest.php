@@ -7,6 +7,7 @@ use App\Models\Usuario;
 use Database\Factories\UsuarioFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class LoginTest extends TestCase
@@ -18,8 +19,9 @@ class LoginTest extends TestCase
         return array_map(fn (Rol $rol) => [$rol], Rol::cases());
     }
 
+    #[Test]
     #[DataProvider('roles')]
-    public function test_inicia_sesion_con_credenciales_validas(Rol $rol): void
+    public function inicia_sesion_con_credenciales_validas(Rol $rol): void
     {
         $usuario = Usuario::factory()->create(['rol' => $rol]);
 
@@ -36,7 +38,8 @@ class LoginTest extends TestCase
         $this->assertDatabaseCount('personal_access_tokens', 1);
     }
 
-    public function test_rechaza_el_nip_en_minusculas(): void
+    #[Test]
+    public function rechaza_el_nip_en_minusculas(): void
     {
         $usuario = Usuario::factory()->create();
 
@@ -49,7 +52,8 @@ class LoginTest extends TestCase
         $this->assertDatabaseCount('personal_access_tokens', 0);
     }
 
-    public function test_nip_incorrecto_y_cuenta_inexistente_dan_el_mismo_mensaje(): void
+    #[Test]
+    public function nip_incorrecto_y_cuenta_inexistente_dan_el_mismo_mensaje(): void
     {
         $usuario = Usuario::factory()->create();
 
@@ -66,7 +70,8 @@ class LoginTest extends TestCase
             ->assertJsonPath('message', 'Número de cuenta o NIP incorrectos.');
     }
 
-    public function test_usuario_inactivo_no_puede_iniciar_sesion(): void
+    #[Test]
+    public function usuario_inactivo_no_puede_iniciar_sesion(): void
     {
         $usuario = Usuario::factory()->inactivo()->create();
 
@@ -79,7 +84,8 @@ class LoginTest extends TestCase
         $this->assertDatabaseCount('personal_access_tokens', 0);
     }
 
-    public function test_valida_los_campos_obligatorios(): void
+    #[Test]
+    public function valida_los_campos_obligatorios(): void
     {
         $this->postJson('/api/login', [])
             ->assertUnprocessable()

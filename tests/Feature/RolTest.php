@@ -8,6 +8,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class RolTest extends TestCase
@@ -23,15 +24,17 @@ class RolTest extends TestCase
      * Falla si se agrega un rol al enum sin una migración que lo permita en
      * la columna usuarios.rol.
      */
+    #[Test]
     #[DataProvider('roles')]
-    public function test_la_columna_rol_acepta_cada_rol_del_enum(Rol $rol): void
+    public function la_columna_rol_acepta_cada_rol_del_enum(Rol $rol): void
     {
         $usuario = Usuario::factory()->create(['rol' => $rol]);
 
         $this->assertSame($rol, $usuario->fresh()->rol);
     }
 
-    public function test_la_columna_rol_rechaza_un_rol_que_no_existe(): void
+    #[Test]
+    public function la_columna_rol_rechaza_un_rol_que_no_existe(): void
     {
         $usuario = Usuario::factory()->create();
 
