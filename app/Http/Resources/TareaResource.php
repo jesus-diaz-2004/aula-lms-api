@@ -25,6 +25,8 @@ class TareaResource extends JsonResource
             'rubro_id' => $this->rubro_id,
             // Solo sale cuando se cargó el rubro, como en el listado.
             'rubro' => new RubroResource($this->whenLoaded('rubro')),
+            // Unidad donde se muestra; null si no está en ninguna.
+            'seccion_id' => $this->seccion_id,
             'titulo' => $this->titulo,
             'instrucciones' => $this->instrucciones,
             // Texto con dos decimales, por ejemplo "10.00".

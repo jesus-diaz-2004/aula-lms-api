@@ -11,6 +11,7 @@ use App\Http\Requests\Secciones\RegistrarSeccionRequest;
 use App\Http\Requests\Secciones\ReordenarSeccionesRequest;
 use App\Http\Resources\MaterialResource;
 use App\Http\Resources\SeccionResource;
+use App\Models\Actividad;
 use App\Models\Curso;
 use App\Models\Material;
 use App\Models\Seccion;
@@ -137,6 +138,8 @@ class SeccionController extends Controller
      * Si la sección tiene materiales, responde 409 con cuántos son y no borra
      * nada. Para borrarla junto con sus materiales (y sus archivos), se repite
      * la petición con confirmar=1 en la URL.
+     *
+     * Sus tareas no se borran: quedan sin unidad (`seccion_id` en null).
      */
     public function destroy(EliminarSeccionRequest $request, Seccion $seccion): JsonResponse
     {
@@ -159,6 +162,9 @@ class SeccionController extends Controller
         foreach ($materiales as $material) {
             Material::borrarDelDisco($material->ruta);
         }
+
+        // ! Las tareas no se borran: pueden tener entregas y calificaciones de los alumnos.
+        Actividad::where('seccion_id', (string) $seccion->id)->update(['seccion_id' => null]);
 
         $seccion->delete();
 

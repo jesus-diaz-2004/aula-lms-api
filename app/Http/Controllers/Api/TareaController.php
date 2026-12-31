@@ -125,6 +125,7 @@ class TareaController extends Controller
      *
      * Crea una tarea en el curso. Se guarda como borrador: los alumnos
      * todavía no la ven. Si no se indica, no acepta entregas tardías.
+     * `seccion_id` es opcional y dice en qué unidad del curso se muestra.
      */
     public function store(RegistrarTareaRequest $request, Curso $curso): JsonResponse
     {
@@ -133,6 +134,7 @@ class TareaController extends Controller
             'titulo' => $request->titulo,
             'instrucciones' => $request->instrucciones,
             'rubro_id' => $request->rubro_id,
+            'seccion_id' => $request->seccion_id,
             'puntaje_maximo' => $request->puntaje_maximo,
             'fecha_limite' => $this->enHoraLocal($request->fecha_limite),
             'acepta_tardias' => $request->boolean('acepta_tardias'),
@@ -154,6 +156,9 @@ class TareaController extends Controller
      * fecha límite y si acepta entregas tardías. Si la tarea ya tiene
      * calificaciones publicadas, responde 409 al intentar cambiar el rubro o
      * el puntaje máximo, y no cambia nada.
+     *
+     * `seccion_id` cambia la unidad donde se muestra: si no se manda, la tarea
+     * se queda en la que está, y con null queda sin unidad.
      */
     public function update(ActualizarTareaRequest $request, Actividad $tarea): JsonResponse
     {
@@ -168,6 +173,11 @@ class TareaController extends Controller
                     'message' => 'La tarea ya tiene calificaciones publicadas: no se puede cambiar su rubro ni su puntaje máximo.',
                 ], 409);
             }
+        }
+
+        // * Si no viene, no se toca: así quien no conoce este campo no saca la tarea de su unidad.
+        if ($request->has('seccion_id')) {
+            $tarea->seccion_id = $request->seccion_id;
         }
 
         $tarea->update([

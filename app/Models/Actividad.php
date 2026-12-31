@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\EstadoActividad;
 use App\Enums\EstadoCalificacion;
 use App\Enums\TipoActividad;
+use App\Observers\ContenidoCursoObserver;
 use App\Observers\MiCalificacionObserver;
 use App\Observers\MisPendientesObserver;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -16,10 +17,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * Una tarea o un examen de un curso, calificado con uno de sus rubros.
  */
-#[ObservedBy([MiCalificacionObserver::class, MisPendientesObserver::class])]
+#[ObservedBy([ContenidoCursoObserver::class, MiCalificacionObserver::class, MisPendientesObserver::class])]
 #[Fillable([
     'curso_id',
     'rubro_id',
+    'seccion_id',
     'tipo',
     'titulo',
     'instrucciones',

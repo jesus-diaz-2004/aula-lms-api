@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Borra la caché del contenido del curso cada vez que se guarda o se borra
- * una sección o un material.
+ * una sección, un material o una actividad.
  */
 class ContenidoCursoObserver
 {

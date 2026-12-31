@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Tareas;
 
+use App\Rules\SeccionDelCurso;
 use App\Services\LimpiadorHtml;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -34,6 +35,8 @@ class ActualizarTareaRequest extends FormRequest
                 // * Solo un rubro del curso de la tarea.
                 Rule::exists('rubros', 'id')->where('curso_id', $tarea->curso_id),
             ],
+            // Unidad del curso donde se muestra. Si no viene, se queda donde está; con null se quita.
+            'seccion_id' => ['bail', 'nullable', 'string', new SeccionDelCurso($tarea->curso_id)],
             // Hasta 999.99, con dos decimales.
             'puntaje_maximo' => ['required', 'numeric', 'decimal:0,2', 'gt:0', 'max:999.99'],
             'fecha_limite' => ['required', 'date'],
@@ -80,6 +83,7 @@ class ActualizarTareaRequest extends FormRequest
             'rubro_id.required' => 'El rubro es obligatorio.',
             'rubro_id.integer' => 'El rubro no es válido.',
             'rubro_id.exists' => 'El rubro no pertenece a este curso.',
+            'seccion_id.string' => 'La sección debe ser un id válido.',
             'puntaje_maximo.required' => 'El puntaje máximo es obligatorio.',
             'puntaje_maximo.numeric' => 'El puntaje máximo debe ser un número.',
             'puntaje_maximo.decimal' => 'El puntaje máximo puede tener hasta dos decimales.',

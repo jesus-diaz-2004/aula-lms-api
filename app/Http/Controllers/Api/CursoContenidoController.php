@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\EstadoActividad;
 use App\Enums\EstadoMaterial;
 use App\Enums\Rol;
 use App\Http\Controllers\Controller;
@@ -26,7 +27,11 @@ class CursoContenidoController extends Controller
      * materiales también en orden. Lo pueden ver el administrador, el docente
      * asignado y los alumnos activos del grupo del curso. El docente y el
      * administrador ven también los borradores; el alumno solo ve los
-     * materiales publicados y las secciones que tienen alguno.
+     * materiales publicados y las secciones que tienen algún material o tarea
+     * publicados.
+     *
+     * Las tareas no vienen aquí: se piden en la lista de actividades del curso
+     * y su `seccion_id` dice en qué sección van.
      *
      * @response array{data: SeccionResource[]}
      */
@@ -74,6 +79,13 @@ class CursoContenidoController extends Controller
             $porSeccion[$material->seccion_id][] = $material;
         }
 
+        // Las secciones que tienen alguna tarea publicada.
+        $conTareas = $curso->actividades()
+            ->where('estado', EstadoActividad::Publicada)
+            ->whereNotNull('seccion_id')
+            ->pluck('seccion_id')
+            ->all();
+
         $visibles = [];
 
         foreach ($secciones as $seccion) {
@@ -83,8 +95,10 @@ class CursoContenidoController extends Controller
                 $lista = $porSeccion[(string) $seccion->id];
             }
 
-            // * Al alumno no se le muestran las secciones sin materiales publicados.
-            if ($esAlumno && count($lista) === 0) {
+            $tieneTareas = in_array((string) $seccion->id, $conTareas, true);
+
+            // * Al alumno no se le muestran las secciones sin nada publicado.
+            if ($esAlumno && count($lista) === 0 && ! $tieneTareas) {
                 continue;
             }
 
